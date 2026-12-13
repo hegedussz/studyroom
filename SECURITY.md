@@ -3,7 +3,7 @@
 ## Sérülékenység bejelentése
 
 Kérjük, **ne nyiss nyilvános issue-t**. Használd a GitHub
-[privát sérülékenység-bejelentését](../../security/advisories/new)
+[privát sérülékenység-bejelentését](https://github.com/hegedussz/studyroom/security/advisories/new)
 (*Security → Report a vulnerability*). 5 munkanapon belül válaszolunk.
 
 ## Automatikus vizsgálatok
