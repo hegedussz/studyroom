@@ -45,7 +45,7 @@ esetén sem (NFR-2).
 ## Lehetőségek összevetése
 
 | Szempont | SQLite | PostgreSQL |
-|----------|--------|------------|
+| --- | --- | --- |
 | Átfedés-kizárás | Triggerrel, sorosítva | `EXCLUDE` constraint ✅ |
 | Párhuzamos írás | 1 író | MVCC ✅ |
 | Intervallumtípus | nincs | `tstzrange` ✅ |

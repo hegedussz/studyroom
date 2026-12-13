@@ -29,7 +29,7 @@ változik.
 **3. lehetőség**, rétegenként:
 
 | Réteg | Eszköz | Kapu |
-|-------|--------|------|
+| --- | --- | --- |
 | Rust-függőségek | cargo-deny (RustSec advisories, bans, sources) | hiba esetén piros |
 | Függőségek, titkok, IaC | Trivy `fs` (vuln, secret, misconfig) | HIGH/CRITICAL esetén piros |
 | Konténerimage | Trivy `image` a GHCR-be pusholt image-re | HIGH/CRITICAL esetén piros |

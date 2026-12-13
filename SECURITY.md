@@ -9,7 +9,7 @@ Kérjük, **ne nyiss nyilvános issue-t**. Használd a GitHub
 ## Automatikus vizsgálatok
 
 | Eszköz | Mit vizsgál | Mikor |
-|--------|-------------|-------|
+| --- | --- | --- |
 | Trivy (repo) | Ismert CVE-k a függőségekben, commitolt titkok, Dockerfile/compose/workflow konfigurációs hibák | push, PR, hetente |
 | Trivy (image) | A kész konténerimage OS- és könyvtárcsomagjai | minden image build után |
 | cargo-deny | Rust crate-ek a RustSec advisory adatbázis alapján, tiltott/duplikált crate-ek, ismeretlen források | push, PR, hetente |

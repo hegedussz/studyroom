@@ -13,7 +13,7 @@ használható.
 ## 1.2 Szereplők
 
 | Szereplő | Leírás |
-|----------|--------|
+| --- | --- |
 | **Hallgató** | eduID-val vagy Google-fiókkal lép be, helyet foglal, lemond |
 | **Adminisztrátor** | termeket, helyeket, nyitvatartást, foglalási szabályokat kezel; statisztikát lát |
 | **eduID IdP** | külső rendszer: az intézmény SAML identitásszolgáltatója (eduID.hu föderáció) |
@@ -53,7 +53,7 @@ A történetek GitHub issue-ként kerülnek a backlogba (lásd
 ### Belépés és profil
 
 | ID | Történet | Elfogadási feltételek | Prio |
-|----|----------|------------------------|------|
+| --- | --- | --- | --- |
 | US-01 | Hallgatóként eduID-val szeretnék belépni, hogy ne kelljen külön jelszót megjegyeznem. | eduID gomb → intézményválasztó → visszatérés után bejelentkezett állapot; név, e-mail és affiliáció az IdP-től érkezik | Must |
 | US-02 | Hallgatóként Google-fiókkal is be szeretnék tudni lépni, ha nincs eduID-m. | Google gomb → Google-belépés → visszatérés | Must |
 | US-03 | Nem eduID-s belépés után a rendszer kérje be a hiányzó adataimat, és ezek nélkül ne engedjen foglalni. | Első belépéskor profilűrlap: teljes név, Neptun-kód (6 karakter, `[A-Z0-9]`), kar, ÁSZF elfogadása; validációs hibák mezőnként jelennek meg | Must |
@@ -62,7 +62,7 @@ A történetek GitHub issue-ként kerülnek a backlogba (lásd
 ### Foglalás
 
 | ID | Történet | Elfogadási feltételek | Prio |
-|----|----------|------------------------|------|
+| --- | --- | --- | --- |
 | US-10 | Hallgatóként látni szeretném, melyik teremben hány szabad hely van egy adott időpontban. | Dátum + kezdés + időtartam szűrő; termenként szabad/összes hely | Must |
 | US-11 | Hallgatóként a terem alaprajzán szeretnék helyet választani. | SVG-alaprajz; a szabad, foglalt és kiválasztott hely eltérő színű; foglalt helyre nem lehet kattintani | Must |
 | US-12 | Hallgatóként azt szeretném, hogy a rendszer válasszon nekem helyet a megadott igényeim szerint. | Igények: csendes zóna, konnektor, ablak mellett, terem; ha nincs pontos találat, a legjobb részleges találatot ajánlja fel | Should |
@@ -75,7 +75,7 @@ A történetek GitHub issue-ként kerülnek a backlogba (lásd
 ### Értesítések
 
 | ID | Történet | Elfogadási feltételek | Prio |
-|----|----------|------------------------|------|
+| --- | --- | --- | --- |
 | US-20 | Foglaláskor visszaigazoló e-mailt szeretnék kapni. | Tartalma: terem, hely, időpont, lemondási link | Must |
 | US-21 | A foglalás kezdete előtt emlékeztetőt szeretnék kapni. | Alapértelmezetten 60 perccel előtte, a profilban állítható (ki / 15 / 60 / 1440 perc) | Must |
 | US-22 | Lemondáskor is kapjak értesítést. | Lemondást visszaigazoló e-mail | Should |
@@ -83,7 +83,7 @@ A történetek GitHub issue-ként kerülnek a backlogba (lásd
 ### Adminisztráció
 
 | ID | Történet | Elfogadási feltételek | Prio |
-|----|----------|------------------------|------|
+| --- | --- | --- | --- |
 | US-30 | Adminként termet szeretnék létrehozni és szerkeszteni. | Név, épület, emelet, nyitvatartás, alaprajz | Must |
 | US-31 | Adminként helyeket szeretnék elhelyezni az alaprajzon. | Hely címke, x/y koordináta, tulajdonságok | Should |
 | US-32 | Adminként hely/terem ideiglenesen lezárható legyen (pl. takarítás). | Lezárás időintervallumra; az érintett foglalók e-mailt kapnak | Could |
@@ -93,7 +93,7 @@ A történetek GitHub issue-ként kerülnek a backlogba (lásd
 ## 1.4 Üzleti szabályok (alapértelmezések)
 
 | Kód | Szabály | Alapérték |
-|-----|---------|-----------|
+| --- | --- | --- |
 | BR-1 | A foglalás 30 perces rácsra illeszkedik | 30 perc |
 | BR-2 | Egy foglalás maximális hossza | 4 óra |
 | BR-3 | Maximum ennyi nappal előre lehet foglalni | 7 nap |
@@ -106,7 +106,7 @@ A történetek GitHub issue-ként kerülnek a backlogba (lásd
 ## 1.5 Nem-funkcionális követelmények
 
 | Kód | Kategória | Követelmény |
-|-----|-----------|-------------|
+| --- | --- | --- |
 | NFR-1 | Teljesítmény | A foglalási kérés p95 válaszideje < 300 ms, 200 párhuzamos felhasználóig |
 | NFR-2 | Konzisztencia | Kettős foglalás versenyhelyzetben sem jöhet létre (DB constraint) |
 | NFR-3 | Biztonság | OIDC Authorization Code + PKCE; HttpOnly, Secure, SameSite=Lax session-süti; CSRF-token az űrlapokon |

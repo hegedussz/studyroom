@@ -20,7 +20,7 @@ image-nek reprodukálhatóan kell elkészülnie.
 **GitHub Actions + GHCR.** Workflow-k:
 
 | Workflow | Trigger | Lépések |
-|----------|---------|---------|
+| --- | --- | --- |
 | `ci.yml` | push, pull_request | `cargo fmt --check`, `clippy -D warnings`, `cargo test` (Postgres service containerrel), `cargo sqlx prepare --check` |
 | `docker.yml` | push a `main` ágra, `v*` tag | Buildx build, push a `ghcr.io/<owner>/studyroom` registrybe (`sha`, `latest`, semver tagekkel) |
 | `security.yml` | push, PR, hetente | Trivy, cargo-deny, CodeQL – lásd [ADR-0011](0011-biztonsagi-vizsgalatok.md) |

@@ -75,7 +75,7 @@ flowchart TB
 ```
 
 | Konténer | Image | Felelősség |
-|----------|-------|------------|
+| --- | --- | --- |
 | `proxy` | `caddy:2` | HTTPS, automatikus tanúsítvány, `/auth/*` → Keycloak, minden más → app |
 | `app` | saját (`ghcr.io/<user>/studyroom`) | Teljes üzleti logika és UI; a háttérfolyamatok ugyanebben a processzben futnak (tokio task) |
 | `keycloak` | `quay.io/keycloak/keycloak:26` | Identity broker; a realm konfigurációja verziókövetve: `deploy/keycloak/realm.json` |
@@ -480,7 +480,7 @@ flowchart LR
 ## 2.9 Keresztmetszeti szempontok
 
 | Terület | Megoldás |
-|---------|----------|
+| --- | --- |
 | Konfiguráció | 12-factor: környezeti változók (`DATABASE_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID/SECRET`, `SMTP_URL`, `BASE_URL`); `.env.example` a repóban |
 | Hibakezelés | `thiserror` domainhibák → `IntoResponse` leképezés; felhasználóbarát hibaoldalak |
 | Naplózás | `tracing` + `tracing-subscriber` (JSON), kérésenkénti request-id |
@@ -492,7 +492,7 @@ flowchart LR
 ## 2.10 HTTP végpontok (vázlat)
 
 | Metódus | Útvonal | Leírás | Jogosultság |
-|---------|---------|--------|-------------|
+| --- | --- | --- | --- |
 | GET | `/` | Kezdőlap / bejelentkezés | nyilvános |
 | GET | `/login?idp=` | OIDC flow indítása | nyilvános |
 | GET | `/auth/callback` | OIDC visszahívás | nyilvános |

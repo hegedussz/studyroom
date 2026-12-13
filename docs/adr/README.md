@@ -9,7 +9,7 @@ változik a döntés, új ADR készül, a régi pedig `Superseded by ADR-XXXX`
 címkével, és PR-ben vitassuk meg.
 
 | # | Cím | Állapot |
-|---|-----|---------|
+| --- | --- | --- |
 | [0001](0001-adr-hasznalata.md) | Az architekturális döntések rögzítése ADR-ekkel | Elfogadva |
 | [0002](0002-modularis-monolit.md) | Moduláris monolit architektúra | Elfogadva |
 | [0003](0003-postgresql-adatbazis.md) | PostgreSQL adatbázis (SQLite helyett) | Elfogadva |

@@ -11,7 +11,7 @@ automatikusan, a megadott igények alapján.
 ## Fő funkciók
 
 | # | Funkció | Rövid leírás |
-|---|---------|--------------|
+| --- | --- | --- |
 | F1 | Grafikus helyfoglalás | A terem SVG-alaprajzán kattintással lehet helyet választani |
 | F2 | Automatikus helyfoglalás | Időpont és igények (csendes zóna, konnektor, ablak) alapján a rendszer választ helyet |
 | F3 | E-mail értesítés | Visszaigazolás foglaláskor és lemondáskor, emlékeztető a kezdés előtt |
@@ -34,7 +34,7 @@ A döntések indoklása az [ADR-ekben](docs/adr/README.md) található.
 ## Dokumentáció
 
 | Dokumentum | Tartalom |
-|------------|----------|
+| --- | --- |
 | [docs/01-kovetelmenyek.md](docs/01-kovetelmenyek.md) | Szereplők, felhasználói történetek, nem-funkcionális követelmények |
 | [docs/02-architektura.md](docs/02-architektura.md) | Architektúra és modellek (C4, domainmodell, ER, szekvencia-, állapot- és telepítési diagram) |
 | [docs/adr/](docs/adr/README.md) | Architekturális döntési rekordok (ADR) |

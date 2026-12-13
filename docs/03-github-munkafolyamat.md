@@ -5,7 +5,7 @@
 Minden munka issue-ból indul. Típusok (sablonok: `.github/ISSUE_TEMPLATE/`):
 
 | Sablon | Címke | Mire |
-|--------|-------|------|
+| --- | --- | --- |
 | User story | `story` | Funkcionális követelmény (US-xx), elfogadási feltételekkel |
 | Feladat | `task` | Technikai feladat (pl. CI, Dockerfile) |
 | Hiba | `bug` | Hibajegy, reprodukálási lépésekkel |
@@ -17,7 +17,7 @@ Minden munka issue-ból indul. Típusok (sablonok: `.github/ISSUE_TEMPLATE/`):
 ## 3.2 Mérföldkövek
 
 | Mérföldkő | Tartalom | Kimenet |
-|-----------|----------|---------|
+| --- | --- | --- |
 | **M0 – Tervezés** | Követelmények, architektúra, ADR-ek, prototípus, repo/CI beállítása | `docs/` – ez a beadandó tervezési része |
 | **M1 – Váz** | Cargo-projekt, Axum váz, docker compose, migrációk, CI zöld | `/healthz` fut konténerben |
 | **M2 – Belépés** | Keycloak realm, OIDC login, mock eduID, Google, adatbekérő | US-01..04 |
@@ -41,7 +41,7 @@ köti össze az issue-kat és a PR-eket.
 ## 3.4 GitHub Actions
 
 | Fájl | Mit csinál | Mikor |
-|------|------------|-------|
+| --- | --- | --- |
 | `.github/workflows/ci.yml` | fmt, clippy, teszt Postgres service containerrel, sqlx offline ellenőrzés | push / PR (csak ha van `Cargo.toml`) |
 | `.github/workflows/docker.yml` | Image build és push a GHCR-be, majd Trivy image scan | push a `main` ágra, `v*` tag |
 | `.github/workflows/security.yml` | Trivy (függőségek, titkok, IaC), cargo-deny (RustSec), CodeQL | push / PR / hetente |

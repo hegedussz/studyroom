@@ -31,4 +31,4 @@ A választott lehetőség: **<X>**, mert <indoklás>.
 ## Lehetőségek összevetése (opcionális)
 
 | Szempont | A | B |
-|----------|---|---|
+| --- | --- | --- |
