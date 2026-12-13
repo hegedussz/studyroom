@@ -1,29 +1,32 @@
 version: 2
 updates:
-  - package-ecosystem: cargo
-    directory: /
-    schedule: { interval: weekly, day: monday }
-    open-pull-requests-limit: 5
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
-    commit-message: { prefix: "deps" }
-    labels: [dependencies, area:infra]
-
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly, day: monday }
     commit-message: { prefix: "ci" }
     labels: [dependencies, area:infra]
 
-  - package-ecosystem: docker
-    directory: /
-    schedule: { interval: weekly, day: monday }
-    commit-message: { prefix: "deps" }
-    labels: [dependencies, area:infra]
-
-  - package-ecosystem: docker-compose
-    directory: /
-    schedule: { interval: weekly, day: monday }
-    commit-message: { prefix: "deps" }
-    labels: [dependencies, area:infra]
+  # Az M1 mérföldkőben (Cargo.toml, Dockerfile, docker-compose.yml létrejötte után)
+  # kell bekapcsolni – addig a Dependabot hibával futna le.
+  #
+  # - package-ecosystem: cargo
+  #   directory: /
+  #   schedule: { interval: weekly, day: monday }
+  #   open-pull-requests-limit: 5
+  #   groups:
+  #     minor-and-patch:
+  #       update-types: [minor, patch]
+  #   commit-message: { prefix: "deps" }
+  #   labels: [dependencies, area:infra]
+  #
+  # - package-ecosystem: docker
+  #   directory: /
+  #   schedule: { interval: weekly, day: monday }
+  #   commit-message: { prefix: "deps" }
+  #   labels: [dependencies, area:infra]
+  #
+  # - package-ecosystem: docker-compose
+  #   directory: /
+  #   schedule: { interval: weekly, day: monday }
+  #   commit-message: { prefix: "deps" }
+  #   labels: [dependencies, area:infra]
