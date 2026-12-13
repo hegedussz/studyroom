@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyRoom – kattintható prototípus</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#fff; --ink:#1d2330; --muted:#5f6b7a; --line:#d9dee5;
+    --accent:#1f5fbf; --accent-ink:#fff; --free:#2e9e5b; --taken:#c3c9d2; --sel:#1f5fbf; --sugg:#e39b17; --danger:#c0392b;
+    --r:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  button,input,select{font:inherit}
+  .proto-bar{background:#2b2f36;color:#cfd5de;font-size:13px;padding:6px 14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .proto-bar b{color:#fff;margin-right:8px}
+  .proto-bar button{background:#3a404a;color:#e7ebf0;border:0;border-radius:6px;padding:3px 9px;cursor:pointer}
+  .proto-bar button.on{background:#e39b17;color:#1d2330}
+  header.app{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;gap:22px}
+  .logo{font-weight:700;font-size:18px;display:flex;gap:8px;align-items:center}
+  .logo i{width:26px;height:26px;border-radius:7px;background:var(--accent);display:inline-block;position:relative}
+  .logo i:after{content:"";position:absolute;inset:7px 6px 6px;border:2px solid #fff;border-top-width:5px;border-radius:2px}
+  nav.main{display:flex;gap:4px}
+  nav.main a{padding:6px 12px;border-radius:8px;color:var(--muted);text-decoration:none;cursor:pointer}
+  nav.main a.on{background:#e8effa;color:var(--accent);font-weight:600}
+  .user{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+  .avatar{width:30px;height:30px;border-radius:50%;background:#cbd6e6;display:grid;place-items:center;font-weight:600;color:#33475f}
+  main{max-width:1180px;margin:0 auto;padding:22px 20px 60px}
+  .screen{display:none}.screen.on{display:block}
+  h1{font-size:24px;margin:0 0 4px} h2{font-size:18px;margin:0 0 12px} .sub{color:var(--muted);margin:0 0 20px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 16px;cursor:pointer;color:var(--ink)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--accent)}
+  .btn.danger{color:var(--danger);border-color:#e7b9b3}
+  label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  input[type=text],input[type=email],input[type=date],select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .err{color:var(--danger);font-size:13px;margin-top:4px;display:none}
+  .invalid input,.invalid select{border-color:var(--danger)} .invalid .err{display:block}
+  /* login */
+  .login-wrap{display:grid;place-items:center;min-height:70vh}
+  .login{width:380px;text-align:center}
+  .login .btn{width:100%;margin-top:10px;padding:12px;display:flex;align-items:center;justify-content:center;gap:10px}
+  .badge-edu{background:#003c71;color:#fff;font-weight:700;border-radius:4px;padding:1px 6px;font-size:12px}
+  .g{font-weight:700;color:#4285f4}
+  .divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:16px 0 6px}
+  .divider:before,.divider:after{content:"";flex:1;height:1px;background:var(--line)}
+  /* profile */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .notice{background:#fff7e6;border:1px solid #f3d9a4;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+  /* booking */
+  .filters{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:12px;align-items:end}
+  .rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+  .room{cursor:pointer;border:2px solid var(--line);border-radius:var(--r);background:#fff;padding:12px 14px}
+  .room.on{border-color:var(--accent);box-shadow:0 0 0 3px #dbe6f7}
+  .room .meta{color:var(--muted);font-size:13px}
+  .bar{height:6px;background:#eef1f5;border-radius:3px;margin-top:8px;overflow:hidden}.bar span{display:block;height:100%;background:var(--free)}
+  .book-layout{display:grid;grid-template-columns:1fr 300px;gap:16px}
+  .tabs{display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+  .tabs button{border:0;background:none;padding:8px 14px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tabs button.on{color:var(--accent);border-color:var(--accent);font-weight:600}
+  svg.plan{width:100%;height:auto;background:#fbfcfd;border:1px solid var(--line);border-radius:8px}
+  .seat{cursor:pointer;outline:none}
+  .seat rect{fill:var(--free);stroke:#fff;stroke-width:2;transition:transform .1s}
+  .seat.taken{cursor:not-allowed}.seat.taken rect{fill:var(--taken)}
+  .seat.sel rect{fill:var(--sel)} .seat.sugg rect{fill:var(--sugg)}
+  .seat:focus-visible rect,.seat:not(.taken):hover rect{stroke:#1d2330}
+  .seat text{fill:#fff;font-size:10px;font-weight:600;pointer-events:none}
+  .seat.taken text{fill:#7b8594}
+  .legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .side h3{margin:0 0 8px;font-size:15px}
+  .kv{display:grid;grid-template-columns:90px 1fr;gap:4px 8px;font-size:14px;margin-bottom:14px}.kv dt{color:var(--muted)}.kv dd{margin:0}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:12px;background:#eef2f7;border-radius:20px;padding:2px 9px}
+  .chk{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .empty{color:var(--muted);font-size:14px}
+  /* list */
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)} th{color:var(--muted);font-weight:500;font-size:13px}
+  .st{font-size:12px;border-radius:20px;padding:2px 9px}
+  .st.ok{background:#e3f4ea;color:#1d7a45}.st.cx{background:#f6e3e1;color:#a5352a}.st.done{background:#eceff3;color:#5f6b7a}
+  /* modal + toast */
+  .modal-bg{position:fixed;inset:0;background:#1d233066;display:none;place-items:center;z-index:10}
+  .modal-bg.on{display:grid}
+  .modal{background:#fff;border-radius:12px;padding:22px;width:420px;max-width:92vw}
+  .modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+  .toast{position:fixed;right:20px;bottom:20px;background:#1d2330;color:#fff;border-radius:8px;padding:12px 16px;display:none;z-index:20;max-width:360px}
+  .toast.on{display:block}
+  /* mail */
+  .mail{max-width:620px;margin:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
+  .mail .hd{border-bottom:1px solid var(--line);padding:12px 18px;font-size:13px;color:var(--muted)}
+  .mail .bd{padding:22px}
+  .att{display:inline-flex;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;margin-top:12px}
+  .annot{border-left:3px solid var(--sugg);background:#fffaf0;padding:8px 12px;font-size:13px;color:#6b5420;margin-top:16px;border-radius:0 6px 6px 0}
+  @media (max-width:860px){.book-layout,.grid2{grid-template-columns:1fr}.rooms{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}nav.main{display:none}}
+</style>
+</head>
+<body>
+
+<div class="proto-bar" role="navigation" aria-label="Prototípus képernyők">
+  <b>PROTOTÍPUS</b>
+  <button data-go="login">1 Belépés</button>
+  <button data-go="profile">2 Adatbekérő</button>
+  <button data-go="book">3 Foglalás</button>
+  <button data-go="mine">4 Foglalásaim</button>
+  <button data-go="mail">5 E-mail</button>
+  <button data-go="admin">6 Admin</button>
+</div>
+
+<header class="app" id="appHeader" hidden>
+  <div class="logo"><i></i>StudyRoom</div>
+  <nav class="main">
+    <a data-go="book">Foglalás</a>
+    <a data-go="mine">Foglalásaim</a>
+    <a data-go="admin">Admin</a>
+  </nav>
+  <div class="user"><span id="userName">Kiss Anna</span><div class="avatar" id="userInit">KA</div><button class="btn ghost" data-go="login">Kilépés</button></div>
+</header>
+
+<main>
+  <!-- 1. LOGIN -->
+  <section class="screen" id="s-login">
+    <div class="login-wrap">
+      <div class="card login">
+        <div class="logo" style="justify-content:center;font-size:22px;margin-bottom:6px"><i></i>StudyRoom</div>
+        <p class="sub" style="margin-bottom:10px">Foglalj helyet a tanulószobákban – pár kattintással.</p>
+        <button class="btn primary" id="loginEdu"><span class="badge-edu">eduID</span> Belépés intézményi fiókkal</button>
+        <div class="divider">vagy</div>
+        <button class="btn" id="loginGoogle"><span class="g">G</span> Belépés Google-fiókkal</button>
+        <p style="font-size:12px;color:var(--muted);margin-top:18px">Google-belépésnél első alkalommal bekérjük a hallgatói adataidat.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. PROFILE COMPLETION -->
+  <section class="screen" id="s-profile">
+    <div style="max-width:640px;margin:auto">
+      <h1>Még néhány adat hiányzik</h1>
+      <p class="sub">Google-fiókkal léptél be, ezért a foglaláshoz meg kell adnod a hallgatói adataidat.</p>
+      <div class="notice">Az eduID-s belépésnél ezeket az adatokat automatikusan megkapjuk az intézménytől.</div>
+      <form class="card" id="profileForm" novalidate>
+        <div class="grid2">
+          <div><label class="f">E-mail (Google)</label><input type="email" value="anna.kiss@gmail.com" disabled></div>
+          <div id="fName"><label class="f" for="pName">Teljes név *</label><input id="pName" type="text" value="Anna Kiss"><div class="err">Add meg a teljes neved.</div></div>
+          <div id="fNeptun"><label class="f" for="pNeptun">Neptun-kód *</label><input id="pNeptun" type="text" placeholder="pl. ABC123" maxlength="6" style="text-transform:uppercase"><div class="err">Pontosan 6 karakter, betűk és számok.</div></div>
+          <div id="fFaculty"><label class="f" for="pFaculty">Kar *</label>
+            <select id="pFaculty"><option value="">– válassz –</option><option>Gépészmérnöki Kar</option><option>Informatikai Kar</option><option>Gazdaságtudományi Kar</option><option>Bölcsészettudományi Kar</option></select>
+            <div class="err">Válaszd ki a karodat.</div></div>
+          <div><label class="f" for="pRem">Emlékeztető e-mail</label>
+            <select id="pRem"><option>Nincs</option><option>15 perccel előtte</option><option selected>1 órával előtte</option><option>1 nappal előtte</option></select></div>
+        </div>
+        <div id="fTos" style="margin-top:14px"><label class="chk"><input type="checkbox" id="pTos"> Elfogadom a házirendet és az adatkezelési tájékoztatót. *</label><div class="err">A foglaláshoz el kell fogadnod.</div></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn primary" type="submit">Mentés és tovább</button></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 3. BOOKING -->
+  <section class="screen" id="s-book">
+    <h1>Helyfoglalás</h1>
+    <p class="sub">Válassz időpontot és termet, majd egy helyet az alaprajzon – vagy kérd, hogy a rendszer válasszon helyetted.</p>
+    <div class="card filters">
+      <div><label class="f" for="fDate">Dátum</label><input type="date" id="fDate"></div>
+      <div><label class="f" for="fFrom">Kezdés</label><select id="fFrom"></select></div>
+      <div><label class="f" for="fDur">Időtartam</label><select id="fDur"><option value="1">1 óra</option><option value="2" selected>2 óra</option><option value="3">3 óra</option><option value="4">4 óra (max.)</option></select></div>
+      <div><label class="f" for="fBuilding">Épület</label><select id="fBuilding"><option>Összes</option><option>K épület</option><option>Q épület</option></select></div>
+      <div class="empty" id="ruleHint" style="font-size:12px">Max. 7 nappal előre · 30 perces rács</div>
+    </div>
+    <div class="rooms" id="rooms"></div>
+    <div class="book-layout">
+      <div class="card">
+        <div class="tabs" role="tablist">
+          <button class="on" data-mode="graph" role="tab">Kiválasztás alaprajzon</button>
+          <button data-mode="auto" role="tab">Automatikus foglalás</button>
+        </div>
+        <svg class="plan" id="plan" viewBox="0 0 720 400" role="group" aria-label="Terem alaprajza"></svg>
+        <div class="legend"><span><i style="background:var(--free)"></i>Szabad</span><span><i style="background:var(--taken)"></i>Foglalt</span><span><i style="background:var(--sel)"></i>Kiválasztva</span><span><i style="background:var(--sugg)"></i>Javasolt</span><span>🔌 konnektor · ▭ ablak · 🤫 csendes zóna</span></div>
+      </div>
+      <aside class="card side" id="side"></aside>
+    </div>
+  </section>
+
+  <!-- 4. MY BOOKINGS -->
+  <section class="screen" id="s-mine">
+    <h1>Foglalásaim</h1>
+    <p class="sub">Legfeljebb 3 aktív foglalásod lehet. Lemondani a kezdés előtt bármikor tudsz.</p>
+    <div class="card"><h2>Közelgő</h2><table><thead><tr><th>Időpont</th><th>Terem</th><th>Hely</th><th>Állapot</th><th></th></tr></thead><tbody id="upcoming"></tbody></table></div>
+    <div class="card" style="margin-top:16px"><h2>Korábbi</h2><table><thead><tr><th>Időpont</th><th>Terem</th><th>Hely</th><th>Állapot</th></tr></thead><tbody id="past"></tbody></table></div>
+  </section>
+
+  <!-- 5. EMAIL -->
+  <section class="screen" id="s-mail">
+    <h1>E-mail értesítés (előnézet)</h1>
+    <p class="sub">Ezt a levelet kapja a hallgató a foglalás után. Fejlesztés közben a Mailpit felületén látható.</p>
+    <div class="mail">
+      <div class="hd"><b>Feladó:</b> StudyRoom &lt;noreply@studyroom.example&gt;<br><b>Tárgy:</b> <span id="mailSubj">Foglalás visszaigazolása – K-101, A3</span></div>
+      <div class="bd" id="mailBody"></div>
+    </div>
+    <div class="annot" style="max-width:620px;margin:16px auto 0">Az emlékeztető ugyanígy néz ki, „Hamarosan kezdődik a foglalásod” tárggyal; a <code>reminder_minutes</code> beállítás szerint megy ki (ADR-0008).</div>
+  </section>
+
+  <!-- 6. ADMIN -->
+  <section class="screen" id="s-admin">
+    <h1>Adminisztráció</h1>
+    <p class="sub">Termek, helyek, nyitvatartás és foglalási szabályok.</p>
+    <div class="book-layout">
+      <div class="card">
+        <h2>Termek</h2>
+        <table><thead><tr><th>Terem</th><th>Épület</th><th>Helyek</th><th>Nyitvatartás</th><th>Mai kihasználtság</th><th></th></tr></thead><tbody id="adminRooms"></tbody></table>
+        <div style="margin-top:12px;display:flex;gap:8px"><button class="btn primary" onclick="toast('Prototípus: új terem űrlapja')">+ Új terem</button><button class="btn" onclick="toast('Prototípus: lezárás felvétele – az érintett foglalók e-mailt kapnak')">Lezárás felvétele</button></div>
+      </div>
+      <div class="card">
+        <h2>Foglalási szabályok</h2>
+        <div class="grid2" style="grid-template-columns:1fr">
+          <div><label class="f">Max. időtartam (óra)</label><input type="text" value="4"></div>
+          <div><label class="f">Max. előre foglalás (nap)</label><input type="text" value="7"></div>
+          <div><label class="f">Max. aktív foglalás / fő</label><input type="text" value="3"></div>
+          <div><label class="f">Időrács (perc)</label><select><option>15</option><option selected>30</option><option>60</option></select></div>
+        </div>
+        <button class="btn primary" style="margin-top:14px;width:100%" onclick="toast('Szabályok mentve')">Mentés</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <h2 id="mTitle">Foglalás megerősítése</h2><div id="mBody"></div>
+  <div class="actions"><button class="btn" id="mCancel">Mégse</button><button class="btn primary" id="mOk">Foglalás</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ---------- adatok ---------- */
+const ROOMS=[
+  {id:'K-101',name:'K-101 Csendes tanulószoba',building:'K épület',floor:1,hours:'7:00–22:00',layout:'rows'},
+  {id:'K-205',name:'K-205 Közösségi tér',building:'K épület',floor:2,hours:'8:00–20:00',layout:'islands'},
+  {id:'Q-B12',name:'Q-B12 Könyvtári olvasó',building:'Q épület',floor:-1,hours:'8:00–22:00',layout:'long'},
+];
+function seatsFor(room){
+  const s=[];
+  if(room.layout==='rows'){ // 4 sor × 6 hely, bal fal ablak, csendes zóna hátul
+    for(let r=0;r<4;r++)for(let c=0;c<6;c++){
+      s.push({label:'ABCD'[r]+(c+1),x:90+c*95+(c>=3?40:0),y:70+r*80,feat:[...(c===0?['window']:[]),...(c%3!==1?['power']:[]),...(r>=2?['quiet']:[])]});
+    }
+  }else if(room.layout==='islands'){ // 4 sziget × 4 hely
+    [[150,110],[450,110],[150,280],[450,280]].forEach(([cx,cy],i)=>{
+      [[-45,-35],[45,-35],[-45,35],[45,35]].forEach(([dx,dy],j)=>s.push({label:'S'+(i+1)+'-'+(j+1),x:cx+dx,y:cy+dy,feat:[...(i%2===0&&dx<0?['window']:[]),...(j<2?['power']:[])]}));
+    });
+  }else{ // 2 hosszú asztal × 8
+    for(let r=0;r<2;r++)for(let c=0;c<8;c++)s.push({label:'L'+(r*8+c+1),x:80+c*78,y:r?260:120,feat:['quiet',...(c%2?['power']:[]),...(r===0?['window']:[])]});
+  }
+  return s;
+}
+ROOMS.forEach(r=>r.seats=seatsFor(r));
+const FEAT={quiet:'🤫 csendes',power:'🔌 konnektor',window:'▭ ablak'};
+
+const state={room:ROOMS[0],sel:null,sugg:null,mode:'graph',user:{name:'Kiss Anna',init:'KA'},
+  bookings:[
+    {id:1,date:dPlus(2),from:'10:00',to:'12:00',room:'K-205',seat:'S2-1',status:'ok'},
+    {id:2,date:dPlus(-3),from:'14:00',to:'16:00',room:'K-101',seat:'B4',status:'done'},
+    {id:3,date:dPlus(-6),from:'09:00',to:'11:00',room:'Q-B12',seat:'L5',status:'cx'},
+  ]};
+
+/* ---------- segédek ---------- */
+function dPlus(n){const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
+function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)/4294967295}
+const $=id=>document.getElementById(id);
+function slot(){const f=$('fFrom').value,d=+$('fDur').value;const[h,m]=f.split(':').map(Number);const e=h+d;return{date:$('fDate').value,from:f,to:String(e).padStart(2,'0')+':'+String(m).padStart(2,'0')}}
+function taken(room,seat){const s=slot();if(state.bookings.some(b=>b.status==='ok'&&b.room===room.id&&b.seat===seat.label&&b.date===s.date))return true;return hash(room.id+s.date+s.from+$('fDur').value+seat.label)<0.42}
+function freeCount(room){return room.seats.filter(s=>!taken(room,s)).length}
+function huDate(iso){return new Date(iso+'T00:00').toLocaleDateString('hu-HU',{month:'long',day:'numeric',weekday:'short'})}
+let tt;function toast(msg){const t=$('toast');t.innerHTML=msg;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3800)}
+
+/* ---------- navigáció ---------- */
+function go(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+name));
+  document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===name));
+  $('appHeader').hidden=(name==='login'||name==='profile');
+  if(name==='book')renderBook(); if(name==='mine')renderMine(); if(name==='mail')renderMail(); if(name==='admin')renderAdmin();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+
+/* ---------- belépés + profil ---------- */
+$('loginEdu').onclick=()=>{state.user={name:'Kiss Anna',init:'KA'};$('userName').textContent='Kiss Anna';toast('eduID: az adatok az intézménytől érkeztek – nincs szükség adatbekérésre.');go('book')};
+$('loginGoogle').onclick=()=>go('profile');
+$('profileForm').onsubmit=e=>{
+  e.preventDefault();let ok=true;
+  const chk=(id,cond)=>{$(id).classList.toggle('invalid',!cond);ok=ok&&cond};
+  chk('fName',$('pName').value.trim().split(/\s+/).length>=2);
+  chk('fNeptun',/^[A-Z0-9]{6}$/i.test($('pNeptun').value.trim()));
+  chk('fFaculty',!!$('pFaculty').value);
+  chk('fTos',$('pTos').checked);
+  if(ok){const n=$('pName').value.trim();$('userName').textContent=n;$('userInit').textContent=n.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();toast('Profil mentve. Most már foglalhatsz!');go('book')}
+};
+
+/* ---------- foglalás ---------- */
+(function initFilters(){
+  const d=$('fDate');d.value=dPlus(0);d.min=dPlus(0);d.max=dPlus(7);
+  for(let h=8;h<=20;h++)for(const m of['00','30']){const v=String(h).padStart(2,'0')+':'+m;const o=new Option(v,v);if(v==='10:00')o.selected=true;$('fFrom').add(o)}
+  ['fDate','fFrom','fDur','fBuilding'].forEach(id=>$(id).addEventListener('change',()=>{state.sel=null;state.sugg=null;renderBook()}));
+})();
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;state.sugg=null;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));renderSide();renderPlan()});
+
+function renderBook(){
+  const bf=$('fBuilding').value;
+  const list=ROOMS.filter(r=>bf==='Összes'||r.building===bf);
+  if(!list.includes(state.room))state.room=list[0];
+  $('rooms').innerHTML=list.map(r=>{const f=freeCount(r),t=r.seats.length;return `<div class="room ${r===state.room?'on':''}" data-room="${r.id}" tabindex="0">
+    <b>${r.name}</b><div class="meta">${r.building}, ${r.floor<0?'alagsor':r.floor+'. emelet'} · ${r.hours}</div>
+    <div style="margin-top:6px"><b style="color:var(--free)">${f}</b> / ${t} szabad hely</div><div class="bar"><span style="width:${f/t*100}%"></span></div></div>`}).join('');
+  document.querySelectorAll('.room').forEach(el=>{const pick=()=>{state.room=ROOMS.find(r=>r.id===el.dataset.room);state.sel=null;state.sugg=null;renderBook()};el.onclick=pick;el.onkeydown=e=>{if(e.key==='Enter')pick()}});
+  renderPlan();renderSide();
+}
+function renderPlan(){
+  const r=state.room,svg=$('plan');
+  let h=`<rect x="10" y="10" width="700" height="380" rx="6" fill="none" stroke="#9aa4b2" stroke-width="3"/>
+    <line x1="10" y1="40" x2="10" y2="360" stroke="#7fb2e5" stroke-width="7"/><text x="22" y="30" font-size="11" fill="#5f6b7a">ablakok</text>
+    <rect x="600" y="384" width="70" height="12" fill="#fbfcfd"/><text x="608" y="380" font-size="11" fill="#5f6b7a">bejárat</text>`;
+  if(r.layout==='rows')h+=`<rect x="40" y="215" width="660" height="170" fill="#eef4ff" opacity=".6"/><text x="560" y="378" font-size="11" fill="#5f6b7a">csendes zóna</text>`;
+  if(r.layout==='islands')[[150,110],[450,110],[150,280],[450,280]].forEach(([x,y])=>h+=`<rect x="${x-25}" y="${y-22}" width="50" height="44" rx="6" fill="#e4e8ee"/>`);
+  if(r.layout==='long')[120,260].forEach(y=>h+=`<rect x="55" y="${y-10}" width="600" height="20" rx="4" fill="#e4e8ee"/>`);
+  r.seats.forEach((s,i)=>{const t=taken(r,s);const cls=['seat',t?'taken':'',state.sel===s?'sel':'',state.sugg===s?'sugg':''].join(' ');
+    const ic=(s.feat.includes('power')?'🔌':'');
+    h+=`<g class="${cls}" data-i="${i}" role="button" tabindex="${t?-1:0}" aria-pressed="${state.sel===s}" aria-label="Hely ${s.label}${t?', foglalt':', szabad'}${s.feat.length?', '+s.feat.map(f=>FEAT[f]).join(', '):''}">
+      <rect x="${s.x-20}" y="${s.y-16}" width="40" height="32" rx="6"/><text x="${s.x}" y="${s.y+4}" text-anchor="middle">${s.label}</text>
+      ${ic?`<text x="${s.x+14}" y="${s.y-8}" font-size="9">${ic}</text>`:''}<title>${s.label}${t?' – foglalt':''}</title></g>`});
+  svg.innerHTML=h;
+  svg.querySelectorAll('.seat').forEach(g=>{const s=r.seats[g.dataset.i];
+    const pick=()=>{if(g.classList.contains('taken')){toast('Ez a hely ebben az időszakban már foglalt.');return}state.sel=s;state.sugg=null;renderPlan();renderSide();svg.querySelector(`[data-i="${g.dataset.i}"]`).focus()};
+    g.onclick=pick;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}});
+}
+function renderSide(){
+  const s=slot(),side=$('side'),r=state.room;
+  const when=`<dl class="kv"><dt>Terem</dt><dd>${r.name}</dd><dt>Dátum</dt><dd>${huDate(s.date)}</dd><dt>Idő</dt><dd>${s.from} – ${s.to}</dd>`;
+  if(state.mode==='auto'){
+    side.innerHTML=`<h3>Válassz nekem helyet</h3><p class="empty">Jelöld be, mi fontos neked; a rendszer a legjobban illeszkedő szabad helyet javasolja.</p>
+      ${Object.entries(FEAT).map(([k,v])=>`<label class="chk"><input type="checkbox" value="${k}" class="pref" ${k==='power'?'checked':''}> ${v}</label>`).join('')}
+      <label class="chk"><input type="checkbox" id="anyRoom"> Bármelyik teremben</label>
+      <button class="btn primary" id="suggest" style="width:100%;margin-top:8px">Javaslat kérése</button><div id="suggOut" style="margin-top:14px"></div>`;
+    $('suggest').onclick=suggest;
+    if(state.sugg)showSugg();
+    return;
+  }
+  if(!state.sel){side.innerHTML=`<h3>Kiválasztott hely</h3>${when}</dl><p class="empty">Kattints egy zöld helyre az alaprajzon (billentyűzettel: Tab + Enter).</p>`;return}
+  side.innerHTML=`<h3>Kiválasztott hely: ${state.sel.label}</h3>${when}<dt>Hely</dt><dd>${state.sel.label}</dd></dl>
+    <div class="chips">${state.sel.feat.map(f=>`<span class="chip">${FEAT[f]}</span>`).join('')||'<span class="empty">nincs extra</span>'}</div>
+    <button class="btn primary" id="doBook" style="width:100%;margin-top:16px">Lefoglalom</button>`;
+  $('doBook').onclick=()=>confirmBook(r,state.sel);
+}
+function suggest(){
+  const prefs=[...document.querySelectorAll('.pref:checked')].map(x=>x.value);
+  const rooms=$('anyRoom').checked?ROOMS:[state.room];
+  let best=null;
+  rooms.forEach(r=>{const freeRatio=freeCount(r)/r.seats.length;r.seats.forEach(s=>{if(taken(r,s))return;
+    const hit=prefs.filter(p=>s.feat.includes(p)).length;const score=10*hit-(prefs.length-hit)+0.1*freeRatio;
+    if(!best||score>best.score)best={r,s,score,hit}})});
+  if(!best){$('suggOut').innerHTML='<p class="empty">Ebben az időszakban nincs szabad hely. Próbálj másik időpontot.</p>';return}
+  if(best.r!==state.room){state.room=best.r;renderBook();}
+  state.sugg=best.s;state.sel=null;state.suggMeta={hit:best.hit,n:prefs.length};renderPlan();showSugg();
+}
+function showSugg(){
+  const out=$('suggOut');if(!out)return;const m=state.suggMeta;
+  out.innerHTML=`<div class="card" style="padding:12px;border-color:var(--sugg)"><b>Javaslat: ${state.room.id} / ${state.sugg.label}</b>
+    <div class="empty" style="margin:4px 0 8px">${m.hit}/${m.n} igény teljesül${m.hit<m.n?' (legjobb részleges találat)':''}</div>
+    <div class="chips">${state.sugg.feat.map(f=>`<span class="chip">${FEAT[f]}</span>`).join('')}</div>
+    <button class="btn primary" id="acceptSugg" style="width:100%;margin-top:10px">Elfogadom és lefoglalom</button></div>`;
+  $('acceptSugg').onclick=()=>confirmBook(state.room,state.sugg);
+}
+function confirmBook(room,seat){
+  const s=slot();
+  const active=state.bookings.filter(b=>b.status==='ok').length;
+  $('mBody').innerHTML=`<dl class="kv"><dt>Terem</dt><dd>${room.name}</dd><dt>Hely</dt><dd>${seat.label}</dd><dt>Dátum</dt><dd>${huDate(s.date)}</dd><dt>Idő</dt><dd>${s.from} – ${s.to}</dd></dl>
+    <p class="empty" style="margin:0">Visszaigazoló e-mailt küldünk, és ${$('pRem').value.toLowerCase()} emlékeztetünk.</p>
+    ${active>=3?'<p class="err" style="display:block">Elérted a 3 aktív foglalást (BR-4). Előbb mondj le egyet.</p>':''}`;
+  $('mOk').disabled=active>=3;
+  $('modal').classList.add('on');$('mOk').focus();
+  $('mOk').onclick=()=>{
+    // szimulált versenyhelyzet: kis eséllyel valaki megelőzött (409)
+    if(hash(seat.label+s.from+Date.now())<0.08){$('modal').classList.remove('on');toast('<b>Hoppá!</b> Ezt a helyet épp most foglalták le. Frissítettük az alaprajzot.');renderPlan();return}
+    state.bookings.unshift({id:Date.now(),date:s.date,from:s.from,to:s.to,room:room.id,seat:seat.label,status:'ok'});
+    state.last=state.bookings[0];
+    $('modal').classList.remove('on');state.sel=null;state.sugg=null;
+    toast(`Foglalás rögzítve: <b>${room.id} / ${seat.label}</b><br>Visszaigazoló e-mail elküldve. <a style="color:#ffd27a;cursor:pointer" onclick="go('mail')">Megnézem</a>`);
+    go('mine');
+  };
+}
+$('mCancel').onclick=()=>$('modal').classList.remove('on');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').classList.remove('on')});
+
+/* ---------- foglalásaim ---------- */
+function renderMine(){
+  const st={ok:['ok','Aktív'],cx:['cx','Lemondva'],done:['done','Teljesült']};
+  const row=(b,act)=>`<tr><td>${huDate(b.date)}, ${b.from}–${b.to}</td><td>${b.room}</td><td>${b.seat}</td><td><span class="st ${st[b.status][0]}">${st[b.status][1]}</span></td>${act?`<td style="text-align:right">${b.status==='ok'?`<button class="btn ghost" onclick="toast('Letöltés: foglalas-${b.id}.ics')">📅 .ics</button><button class="btn danger" onclick="cancelB(${b.id})">Lemondás</button>`:''}</td>`:''}</tr>`;
+  const up=state.bookings.filter(b=>b.date>=dPlus(0)),past=state.bookings.filter(b=>b.date<dPlus(0));
+  $('upcoming').innerHTML=up.map(b=>row(b,true)).join('')||'<tr><td colspan="5" class="empty">Nincs közelgő foglalásod.</td></tr>';
+  $('past').innerHTML=past.map(b=>row(b,false)).join('');
+}
+function cancelB(id){const b=state.bookings.find(x=>x.id===id);if(!confirm(`Biztosan lemondod: ${b.room} / ${b.seat}, ${huDate(b.date)} ${b.from}?`))return;b.status='cx';renderMine();toast('Foglalás lemondva, a hely felszabadult. Értesítő e-mailt küldtünk.')}
+
+/* ---------- e-mail ---------- */
+function renderMail(){
+  const b=state.last||state.bookings.find(x=>x.status==='ok')||state.bookings[0];
+  const room=ROOMS.find(r=>r.id===b.room);
+  $('mailSubj').textContent=`Foglalás visszaigazolása – ${b.room}, ${b.seat}`;
+  $('mailBody').innerHTML=`<p>Kedves ${$('userName').textContent}!</p><p>Sikeresen lefoglaltad az alábbi helyet:</p>
+    <dl class="kv"><dt>Terem</dt><dd>${room.name}<br><span class="empty">${room.building}, ${room.floor<0?'alagsor':room.floor+'. emelet'}</span></dd><dt>Hely</dt><dd>${b.seat}</dd><dt>Időpont</dt><dd>${huDate(b.date)}, ${b.from} – ${b.to}</dd></dl>
+    <p><a class="btn primary" style="text-decoration:none;display:inline-block">Foglalás megtekintése</a> <a class="btn" style="text-decoration:none;display:inline-block">Lemondás</a></p>
+    <div class="att">📅 foglalas.ics &nbsp;<span class="empty">naptárbejegyzés</span></div>
+    <p class="empty" style="margin-top:18px;font-size:13px">Ha nem tudsz eljönni, kérjük, mondd le a foglalást, hogy más használhassa a helyet.</p>`;
+}
+
+/* ---------- admin ---------- */
+function renderAdmin(){
+  $('adminRooms').innerHTML=ROOMS.map(r=>{const used=Math.round((1-freeCount(r)/r.seats.length)*100);return `<tr><td><b>${r.id}</b></td><td>${r.building}</td><td>${r.seats.length}</td><td>${r.hours}</td>
+    <td><div class="bar" style="width:100px;display:inline-block;vertical-align:middle"><span style="width:${used}%;background:var(--accent)"></span></div> ${used}%</td>
+    <td><button class="btn ghost" onclick="toast('Prototípus: alaprajz-szerkesztő (helyek húzása, tulajdonságok)')">Szerkesztés</button></td></tr>`}).join('');
+}
+
+go('login');
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+name: User story
+description: Funkcionális követelmény felhasználói történetként
+title: "[US-xx] "
+labels: ["story"]
+body:
+  - type: input
+    id: id
+    attributes:
+      label: Azonosító
+      placeholder: US-11
+  - type: textarea
+    id: story
+    attributes:
+      label: Történet
+      value: |
+        **Mint** <szereplő>
+        **szeretném** <funkció>,
+        **hogy** <érték>.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Elfogadási feltételek
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+  - type: dropdown
+    id: prio
+    attributes:
+      label: Prioritás (MoSCoW)
+      options: [Must, Should, Could, Won't]

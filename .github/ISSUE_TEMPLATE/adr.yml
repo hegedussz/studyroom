@@ -1,0 +1,22 @@
+name: Architekturális döntés (ADR)
+description: Egy architekturális döntés megvitatása
+title: "[ADR] "
+labels: ["adr", "area:docs"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Kontextus és probléma
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Megfontolt lehetőségek
+      value: |
+        1. 
+        2. 
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Javasolt döntés

@@ -1,0 +1,37 @@
+# ADR-0009: Konténerizáció Dockerrel és docker compose-zal
+
+- **Állapot:** Elfogadva
+- **Dátum:** 2026-12-13
+
+## Kontextus és probléma
+
+A rendszer követelménye, hogy konténerizáltan fusson. Több komponens van
+(app, PostgreSQL, Keycloak, fejlesztéskor Mailpit, élesben reverse proxy).
+
+## Megfontolt lehetőségek
+
+1. **Docker + docker compose** (dev és egyszerű éles telepítés)
+2. Kubernetes (Helm chart)
+3. Podman + systemd
+
+## Döntés
+
+**Docker + docker compose**, profilokkal:
+
+- `docker-compose.yml` – app, db, keycloak
+- `docker-compose.override.yml` (dev) – mailpit, mock SAML IdP, nyitott portok
+- `docker-compose.prod.yml` – caddy, image a GHCR-ből, restart policy, volume-ok
+
+**Dockerfile** – többlépcsős build:
+
+1. `rust:1-bookworm` + `cargo-chef` → függőségek cache-elése
+2. `cargo build --release` (`SQLX_OFFLINE=true`)
+3. Futtatás: `gcr.io/distroless/cc-debian12:nonroot` (~30 MB), csak a bináris, a `templates/`, a `static/` és a `migrations/` másolódik át
+
+Healthcheck: `/healthz`; a `depends_on` feltétele `service_healthy` (a db és a keycloak felé).
+
+## Következmények
+
+- ✅ Egy paranccsal indul (NFR-5); fejlesztésben és élesben ugyanaz az image.
+- ✅ Kis és biztonságos futtatási image (nincs shell, nem root felhasználó).
+- ⚠️ Nincs automatikus skálázás és öngyógyítás (ez Kubernetesnél lenne) – a projekt méretéhez ez nem szükséges.

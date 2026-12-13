@@ -1,0 +1,16 @@
+name: Technikai feladat
+description: Nem felhasználói funkció (infra, CI, refaktor)
+labels: ["task"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Feladat leírása
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Kész, ha…
+      value: |
+        - [ ] 

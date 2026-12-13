@@ -1,0 +1,29 @@
+name: Hibajelentés
+description: Valami nem úgy működik, ahogy kellene
+labels: ["bug"]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reprodukálás lépései
+      value: |
+        1. 
+        2. 
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Elvárt viselkedés
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Tényleges viselkedés (log, képernyőkép)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Verzió / commit

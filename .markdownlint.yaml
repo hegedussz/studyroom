@@ -1,0 +1,6 @@
+default: true
+MD013: false   # sorhossz
+MD033: false   # inline HTML (Mermaid <br/>)
+MD041: false
+MD024:
+  siblings_only: true
