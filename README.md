@@ -1,6 +1,8 @@
 # StudyRoom – tanulószoba- és helyfoglaló rendszer
 
 > Rendszerfejlesztés technológiája – féléves beadandó
+>
+> **Kattintható prototípus:** <https://hegedussz.github.io/studyroom/>
 
 Hallgatóknak szánt webes alkalmazás, amellyel tanulószobákban egy-egy helyet
 (asztalt / széket) lehet lefoglalni – akár egy alaprajzon kattintva, akár
@@ -36,7 +38,7 @@ A döntések indoklása az [ADR-ekben](docs/adr/README.md) található.
 | [docs/01-kovetelmenyek.md](docs/01-kovetelmenyek.md) | Szereplők, felhasználói történetek, nem-funkcionális követelmények |
 | [docs/02-architektura.md](docs/02-architektura.md) | Architektúra és modellek (C4, domainmodell, ER, szekvencia-, állapot- és telepítési diagram) |
 | [docs/adr/](docs/adr/README.md) | Architekturális döntési rekordok (ADR) |
-| [docs/prototype/index.html](docs/prototype/index.html) | Kattintható prototípus (böngészőben megnyitható) |
+| [docs/prototype/index.html](docs/prototype/index.html) | Kattintható prototípus – **élőben: <https://hegedussz.github.io/studyroom/>** |
 | [docs/03-github-munkafolyamat.md](docs/03-github-munkafolyamat.md) | Issue-k, címkék, mérföldkövek, branch-stratégia, GitHub Actions |
 
 ## Projektstruktúra (tervezett)
