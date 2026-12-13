@@ -59,10 +59,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with:
-          tool: sqlx-cli,cargo-audit
+          tool: sqlx-cli
       - run: sqlx migrate run
       - run: cargo sqlx prepare --check -- --all-targets
         env:
           SQLX_OFFLINE: "false"
       - run: cargo test --all-targets
-      - run: cargo audit

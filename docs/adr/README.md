@@ -20,3 +20,4 @@ címkével, és PR-ben vitassuk meg.
 | [0008](0008-email-outbox.md) | E-mail értesítések transactional outbox mintával | Elfogadva |
 | [0009](0009-kontenerizacio.md) | Konténerizáció Dockerrel és docker compose-zal | Elfogadva |
 | [0010](0010-ci-cd-github-actions.md) | CI/CD GitHub Actions-szel és GHCR-rel | Elfogadva |
+| [0011](0011-biztonsagi-vizsgalatok.md) | Automatikus sérülékenységvizsgálat a CI-ban | Elfogadva |

@@ -1,0 +1,96 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"   # hetente hétfőn 03:17 UTC – új CVE-k a változatlan kódban is
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.check.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        run: echo "rust=${{ hashFiles('Cargo.toml') != '' }}" >> "$GITHUB_OUTPUT"
+
+  # Függőségek (Cargo.lock), titkok és IaC-konfiguráció (Dockerfile, compose, workflow-k)
+  trivy-repo:
+    name: Trivy (repo)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy fs scan → SARIF
+        # commit SHA-ra rögzítve (supply-chain védelem); v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: MEDIUM,HIGH,CRITICAL
+          format: sarif
+          output: trivy-repo.sarif
+          exit-code: "0"
+      - uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-repo.sarif
+          category: trivy-repo
+      - name: Trivy kapu – HIGH/CRITICAL esetén hiba
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+          skip-setup-trivy: true
+
+  # Rust függőségek a RustSec advisory adatbázis alapján
+  cargo-deny:
+    name: cargo-deny (RustSec)
+    needs: detect
+    if: needs.detect.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories bans sources
+
+  # Statikus kódelemzés (SAST)
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    needs: detect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, rust]
+    steps:
+      - uses: actions/checkout@v4
+        if: matrix.language == 'actions' || needs.detect.outputs.rust == 'true'
+      - uses: github/codeql-action/init@v4
+        if: matrix.language == 'actions' || needs.detect.outputs.rust == 'true'
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v4
+        if: matrix.language == 'actions' || needs.detect.outputs.rust == 'true'
+        with:
+          category: codeql-${{ matrix.language }}

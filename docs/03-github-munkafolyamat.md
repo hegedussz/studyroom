@@ -42,9 +42,14 @@ köti össze az issue-kat és a PR-eket.
 
 | Fájl | Mit csinál | Mikor |
 |------|------------|-------|
-| `.github/workflows/ci.yml` | fmt, clippy, teszt Postgres service containerrel, sqlx offline ellenőrzés, `cargo audit` | push / PR (csak ha van `Cargo.toml`) |
-| `.github/workflows/docker.yml` | Image build és push a GHCR-be | push a `main` ágra, `v*` tag |
+| `.github/workflows/ci.yml` | fmt, clippy, teszt Postgres service containerrel, sqlx offline ellenőrzés | push / PR (csak ha van `Cargo.toml`) |
+| `.github/workflows/docker.yml` | Image build és push a GHCR-be, majd Trivy image scan | push a `main` ágra, `v*` tag |
+| `.github/workflows/security.yml` | Trivy (függőségek, titkok, IaC), cargo-deny (RustSec), CodeQL | push / PR / hetente |
+| `.github/workflows/pages.yml` | A prototípus közzététele a GitHub Pages-en | `docs/prototype/**` változásakor |
+| `.github/dependabot.yml` | Függőségfrissítő PR-ek (cargo, actions, docker) | hetente |
 | `.github/workflows/docs.yml` | Markdown-lint, hivatkozásellenőrzés a `docs/` mappában | `**.md` változásakor |
 
 A Rust-workflow-k `hashFiles('Cargo.toml') != ''` feltétellel futnak, így
 az M0 fázisban (csak dokumentáció) sem lesznek pirosak.
+
+A biztonsági vizsgálatok részletei: [ADR-0011](adr/0011-biztonsagi-vizsgalatok.md), [SECURITY.md](../SECURITY.md).
