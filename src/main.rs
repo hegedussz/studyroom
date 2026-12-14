@@ -3,8 +3,17 @@ use studyroom::{AppState, config::Config, db};
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
+fn main() -> anyhow::Result<()> {
+    // `studyroom healthcheck` – a distroless image-ben nincs curl/shell,
+    // ezért a Docker HEALTHCHECK magát a binárist hívja.
+    if std::env::args().nth(1).as_deref() == Some("healthcheck") {
+        return healthcheck();
+    }
+    serve()
+}
+
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
+async fn serve() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
             EnvFilter::try_from_default_env()
@@ -26,6 +35,33 @@ async fn main() -> anyhow::Result<()> {
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
+    Ok(())
+}
+
+/// GET /healthz a helyi porton; 0-s kilépési kód, ha a válasz 200.
+fn healthcheck() -> anyhow::Result<()> {
+    use std::io::{Read, Write};
+    use std::net::{SocketAddr, TcpStream};
+    use std::time::Duration;
+
+    let port = std::env::var("BIND_ADDR")
+        .ok()
+        .and_then(|a| a.parse::<SocketAddr>().ok())
+        .map_or(8080, |a| a.port());
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let timeout = Duration::from_secs(3);
+
+    let mut stream = TcpStream::connect_timeout(&addr, timeout)?;
+    stream.set_read_timeout(Some(timeout))?;
+    stream.write_all(b"GET /healthz HTTP/1.0\r\nHost: localhost\r\n\r\n")?;
+    let mut buf = [0u8; 32];
+    let n = stream.read(&mut buf)?;
+    let status_line = String::from_utf8_lossy(&buf[..n]);
+    anyhow::ensure!(
+        status_line.starts_with("HTTP/1.0 200") || status_line.starts_with("HTTP/1.1 200"),
+        "healthz nem 200: {}",
+        status_line.lines().next().unwrap_or_default()
+    );
     Ok(())
 }
 

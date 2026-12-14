@@ -16,17 +16,14 @@ updates:
     commit-message: { prefix: "deps" }
     labels: [dependencies, area:infra]
 
-  # A Dockerfile és a docker-compose.yml létrejötte után (#6) kell bekapcsolni –
-  # addig a Dependabot hibával futna le.
-  #
-  # - package-ecosystem: docker
-  #   directory: /
-  #   schedule: { interval: weekly, day: monday }
-  #   commit-message: { prefix: "deps" }
-  #   labels: [dependencies, area:infra]
-  #
-  # - package-ecosystem: docker-compose
-  #   directory: /
-  #   schedule: { interval: weekly, day: monday }
-  #   commit-message: { prefix: "deps" }
-  #   labels: [dependencies, area:infra]
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    commit-message: { prefix: "deps" }
+    labels: [dependencies, area:infra]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    commit-message: { prefix: "deps" }
+    labels: [dependencies, area:infra]
