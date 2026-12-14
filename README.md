@@ -81,12 +81,13 @@ A migrációk (`migrations/*.sql`) induláskor automatikusan lefutnak. Új modul
 route-jai a modul saját `routes()` függvényével kerülnek be a `web::app`
 routerbe.
 
-## Gyors indítás konténerben (ha elkészül a #6)
+## Gyors indítás konténerben
 
 ```bash
-cp .env.example .env
 docker compose up --build
-# Alkalmazás:  http://localhost:8080
-# Keycloak:    http://localhost:8081
+# Alkalmazás:  http://localhost:8080  (healthcheck: /healthz)
 # Mailpit:     http://localhost:8025
 ```
+
+Csak az adatbázis a helyi `cargo run`-hoz: `docker compose up -d db`.
+A Keycloak a belépéssel (#9) kerül be a compose-ba.

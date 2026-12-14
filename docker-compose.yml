@@ -1,0 +1,34 @@
+# Alap: app + db. Fejlesztéskor a docker-compose.override.yml automatikusan
+# hozzáadódik (nyitott portok, Mailpit); élesben a docker-compose.prod.yml (#28).
+# A Keycloak a belépéssel (#9) kerül be.
+name: studyroom
+
+services:
+  app:
+    build: .
+    image: ghcr.io/hegedussz/studyroom:latest
+    environment:
+      DATABASE_URL: postgres://studyroom:${POSTGRES_PASSWORD:-studyroom}@db:5432/studyroom
+      RUST_LOG: ${RUST_LOG:-studyroom=info,tower_http=info}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: studyroom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-studyroom}
+      POSTGRES_DB: studyroom
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studyroom -d studyroom"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:
