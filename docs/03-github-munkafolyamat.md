@@ -36,7 +36,12 @@ köti össze az issue-kat és a PR-eket.
 - GitHub Flow: rövid életű ágak a `main` ágból: `feat/12-seat-map`, `fix/31-timezone`, `docs/adr-0011`
 - Commit-üzenetek: [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `ci:`, `refactor:`, `test:`)
 - PR-sablon: mit, miért, hogyan teszteltük, `Closes #N`
-- Branch protection a `main` ágon: PR kötelező, a `CI / check` és a `CI / test` legyen zöld
+- Branch protection a `main` ágon (ruleset: *main védelme*):
+  - közvetlen push helyett PR kötelező, csak squash merge engedélyezett
+  - a `CI / check`, a `CI / test` és a `Security / Trivy (repo)` legyen zöld
+  - a megnyitott review-szálakat le kell zárni
+  - force push és az ág törlése tiltott
+  - admin csak PR-en keresztül kerülheti meg a szabályokat (vészhelyzetben)
 
 ## 3.4 GitHub Actions
 
