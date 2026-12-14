@@ -6,18 +6,18 @@ updates:
     commit-message: { prefix: "ci" }
     labels: [dependencies, area:infra]
 
-  # Az M1 mérföldkőben (Cargo.toml, Dockerfile, docker-compose.yml létrejötte után)
-  # kell bekapcsolni – addig a Dependabot hibával futna le.
-  #
-  # - package-ecosystem: cargo
-  #   directory: /
-  #   schedule: { interval: weekly, day: monday }
-  #   open-pull-requests-limit: 5
-  #   groups:
-  #     minor-and-patch:
-  #       update-types: [minor, patch]
-  #   commit-message: { prefix: "deps" }
-  #   labels: [dependencies, area:infra]
+  - package-ecosystem: cargo
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    commit-message: { prefix: "deps" }
+    labels: [dependencies, area:infra]
+
+  # A Dockerfile és a docker-compose.yml létrejötte után (#6) kell bekapcsolni –
+  # addig a Dependabot hibával futna le.
   #
   # - package-ecosystem: docker
   #   directory: /

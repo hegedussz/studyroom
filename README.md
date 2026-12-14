@@ -63,7 +63,25 @@ studyroom/
 └── .github/
 ```
 
-## Gyors indítás (ha elkészül az implementáció)
+## Fejlesztés helyben
+
+Rust (stable) és egy PostgreSQL 16 kell hozzá:
+
+```bash
+docker run -d --name studyroom-db -p 5432:5432 \
+  -e POSTGRES_USER=studyroom -e POSTGRES_PASSWORD=studyroom -e POSTGRES_DB=studyroom \
+  postgres:16-alpine
+cp .env.example .env
+set -a; . ./.env; set +a
+cargo run            # http://localhost:8080, healthcheck: /healthz
+cargo test           # a #[sqlx::test] tesztek a DATABASE_URL-t használják
+```
+
+A migrációk (`migrations/*.sql`) induláskor automatikusan lefutnak. Új modul
+route-jai a modul saját `routes()` függvényével kerülnek be a `web::app`
+routerbe.
+
+## Gyors indítás konténerben (ha elkészül a #6)
 
 ```bash
 cp .env.example .env
