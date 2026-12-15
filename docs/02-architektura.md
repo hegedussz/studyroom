@@ -492,7 +492,8 @@ flowchart LR
     end
 
     dev -- "git push / PR" --> repo --> actions -- "docker push (main, tag)" --> ghcr
-    ghcr -- "docker compose pull && up -d" --> prod
+    ghcr -- "image" --> prod
+    actions -- "Deploy: jóváhagyás után Ansible SSH-n" --> prod
 ```
 
 ## 2.9 Keresztmetszeti szempontok

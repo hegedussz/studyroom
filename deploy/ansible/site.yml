@@ -1,0 +1,112 @@
+# A szerver előkészítése rendszergazdai joggal; ismételten futtatható.
+# A Deploy workflow „szerver előkészítése” művelete indítja.
+- name: Szerver előkészítése
+  hosts: all
+  become: true
+  vars:
+    app_dir: /opt/studyroom
+    # deploy_public_key: a workflow adja át
+  pre_tasks:
+    - name: Támogatott rendszer ellenőrzése
+      ansible.builtin.assert:
+        that: ansible_distribution in ['Ubuntu', 'Debian']
+        fail_msg: Csak Ubuntu és Debian támogatott.
+  tasks:
+    - name: Alapcsomagok
+      ansible.builtin.apt:
+        name: [ca-certificates, cron, fail2ban, htop, mc, ncdu, openssl, python3-debian, python3-systemd, ufw, unattended-upgrades]
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: A Docker csomagforrása
+      ansible.builtin.deb822_repository:
+        name: docker
+        uris: "https://download.docker.com/linux/{{ ansible_distribution | lower }}"
+        suites: "{{ ansible_distribution_release }}"
+        components: stable
+        signed_by: "https://download.docker.com/linux/{{ ansible_distribution | lower }}/gpg"
+      register: docker_repo
+
+    - name: Csomaglista frissítése
+      ansible.builtin.apt:
+        update_cache: true
+      when: docker_repo is changed # noqa: no-handler
+
+    - name: Docker és compose
+      ansible.builtin.apt:
+        name: [docker-ce, docker-ce-cli, containerd.io, docker-compose-plugin]
+
+    - name: Docker indítása
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    # A docker csoport gyakorlatilag root jogot ad.
+    - name: A deploy felhasználó
+      ansible.builtin.user:
+        name: deploy
+        groups: docker
+        append: true
+        shell: /bin/bash
+        password: "!"
+
+    - name: A deploy felhasználó .ssh mappája
+      ansible.builtin.file:
+        path: /home/deploy/.ssh
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: "0700"
+
+    - name: A deploy kulcs (a korábbit lecseréli)
+      ansible.builtin.copy:
+        content: "restrict {{ deploy_public_key }}\n"
+        dest: /home/deploy/.ssh/authorized_keys
+        owner: deploy
+        group: deploy
+        mode: "0600"
+
+    - name: Az alkalmazás mappája
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: "0750"
+
+    - name: Napi mentés
+      ansible.builtin.copy:
+        content: |
+          PATH=/usr/local/bin:/usr/bin:/bin
+          30 2 * * * deploy [ ! -x {{ app_dir }}/deploy/backup.sh ] || {{ app_dir }}/deploy/backup.sh
+        dest: /etc/cron.d/studyroom
+        mode: "0644"
+
+    - name: Tűzfalszabályok
+      ansible.builtin.command: "ufw allow {{ item }}"
+      loop: ["{{ ansible_port | default(22) }}/tcp", 80/tcp, 443/tcp, 443/udp]
+      register: ufw_rule
+      changed_when: "'added' in ufw_rule.stdout"
+
+    - name: Tűzfal bekapcsolása
+      ansible.builtin.command: ufw --force enable
+      changed_when: false
+
+    # A workflow kulccsal lépett be, tehát a kulcsos belépés működik.
+    - name: SSH-belépés csak kulccsal
+      ansible.builtin.copy:
+        content: |
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PermitRootLogin prohibit-password
+        dest: /etc/ssh/sshd_config.d/10-studyroom.conf
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s
+      notify: SSH újratöltése
+
+  handlers:
+    - name: SSH újratöltése
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded

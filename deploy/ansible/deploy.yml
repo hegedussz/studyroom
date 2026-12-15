@@ -1,0 +1,189 @@
+# Egy változat kitétele; a .github/workflows/deploy.yml futtatja `deploy` felhasználóként.
+# Bemenet: -e version=sha-…, a többi környezeti változóból (lásd templates/env.prod.j2).
+- name: StudyRoom kitétele
+  hosts: all
+  gather_facts: false
+  vars:
+    app_dir: /opt/studyroom
+    project: studyroom
+    repo: "{{ playbook_dir }}/../.."
+    domain: "{{ lookup('env', 'DOMAIN') }}"
+    staging: "{{ lookup('env', 'ACME_STAGING') == 'true' }}"
+    compose: docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml
+    generated: [POSTGRES_PASSWORD, KEYCLOAK_DB_PASSWORD, KEYCLOAK_ADMIN_PASSWORD, OIDC_CLIENT_SECRET]
+    # A jelszóban lehet különleges karakter, ezért URL-kódolni kell.
+    smtp_login: >-
+      {{ [lookup('env', 'SMTP_USER'), lookup('env', 'SMTP_PASSWORD')]
+         | map('urlencode') | map('replace', '/', '%2F') | join(':') }}
+    smtp_server: "{{ lookup('env', 'SMTP_HOST') }}:{{ lookup('env', 'SMTP_PORT') | default('587', true) }}"
+    smtp_url: >-
+      {{ 'smtps' if smtp_server.endswith(':465') else 'smtp' }}://{{
+         smtp_login ~ '@' if lookup('env', 'SMTP_USER') else '' }}{{ smtp_server }}{{
+         '' if smtp_server.endswith(':465') else '?tls=required' }}
+    external: [DOMAIN, MAIL_FROM, EDUID_IDP_ENTITY_ID, EDUID_SSO_URL, EDUID_METADATA_URL, EDUID_SLO_URL]
+  environment:
+    COMPOSE_PROJECT_NAME: "{{ project }}"
+  tasks:
+    - name: Kötelező beállítások
+      ansible.builtin.assert:
+        that: lookup('env', item) | length > 0
+        fail_msg: "Hiányzik a GitHub production környezetéből: {{ item }}"
+        quiet: true
+      loop: [DOMAIN, MAIL_FROM, SMTP_HOST]
+
+    - name: Tiltott karakterek
+      ansible.builtin.assert:
+        that: lookup('env', item) is not search("['\n]")
+        fail_msg: "Aposztróf vagy sortörés van benne: {{ item }}"
+        quiet: true
+      loop: "{{ external + ['SMTP_HOST', 'SMTP_PORT'] }}"
+
+    - name: Van-e korábbi telepítés
+      ansible.builtin.stat:
+        path: "{{ app_dir }}/.env.prod"
+      register: current
+
+    - name: Mentés
+      ansible.builtin.command:
+        cmd: ./deploy/backup.sh
+        chdir: "{{ app_dir }}"
+      changed_when: true
+      when: current.stat.exists
+
+    # A kitétel előtt, önálló lépésként: a visszaállás így már az új jelszavakkal történik.
+    - name: Belső jelszavak cseréje
+      when: current.stat.exists and rotate | default(false) | bool
+      block:
+        - name: A jelszócsere szkriptjei
+          ansible.builtin.copy:
+            src: "{{ repo }}/deploy/{{ item }}"
+            dest: "{{ app_dir }}/deploy/{{ item }}"
+            mode: "0755"
+          loop: [rotate.sh, keycloak/set-passwords.sh]
+
+        - name: Jelszócsere
+          ansible.builtin.command:
+            cmd: ./deploy/rotate.sh
+            chdir: "{{ app_dir }}"
+          changed_when: true
+          no_log: true
+
+    - name: A jelenlegi beállítások félretétele
+      ansible.builtin.shell:
+        cmd: >-
+          rm -rf previous && mkdir -m 700 previous &&
+          cp -a .env.prod docker-compose.yml docker-compose.prod.yml deploy previous/
+        chdir: "{{ app_dir }}"
+      changed_when: true
+      when: current.stat.exists
+
+    - name: Kitétel
+      block:
+        - name: Belső jelszavak
+          ansible.builtin.include_tasks: secrets.yml
+
+        - name: Mappák
+          ansible.builtin.file:
+            path: "{{ app_dir }}/deploy/{{ item }}"
+            state: directory
+            mode: "0755"
+          loop: [caddy, db, keycloak]
+
+        - name: Fájlok
+          ansible.builtin.copy:
+            src: "{{ repo }}/{{ item.path }}"
+            dest: "{{ app_dir }}/{{ item.path }}"
+            mode: "{{ item.mode | default('0644') }}"
+          loop:
+            - path: docker-compose.yml
+            - path: docker-compose.prod.yml
+            - path: deploy/keycloak/realm.json
+            - path: deploy/keycloak/sync-eduid.sh
+            - { path: deploy/db/init-keycloak.sh, mode: "0755" }
+            - { path: deploy/backup.sh, mode: "0755" }
+          loop_control:
+            label: "{{ item.path }}"
+
+        - name: Caddyfile
+          ansible.builtin.copy:
+            src: "{{ repo }}/deploy/caddy/Caddyfile"
+            dest: "{{ app_dir }}/deploy/caddy/Caddyfile"
+            mode: "0644"
+          register: caddyfile
+
+        - name: Beállítások és titkok
+          ansible.builtin.template:
+            src: env.prod.j2
+            dest: "{{ app_dir }}/.env.prod"
+            mode: "0600"
+          no_log: true
+
+        - name: Image-ek letöltése
+          ansible.builtin.command:
+            cmd: "{{ compose }} pull --quiet"
+            chdir: "{{ app_dir }}"
+          changed_when: true
+          when: pull | default(true) | bool
+
+        - name: Indítás, várakozás az állapotellenőrzésekre
+          ansible.builtin.command:
+            cmd: "{{ compose }} up -d --wait --wait-timeout 300 --remove-orphans"
+            chdir: "{{ app_dir }}"
+          changed_when: true
+
+        # A fájl cseréjét a futó konténer nem látja.
+        - name: Caddy újraindítása, ha változott
+          ansible.builtin.command:
+            cmd: "{{ compose }} restart proxy"
+            chdir: "{{ app_dir }}"
+          changed_when: true
+          when: caddyfile is changed # noqa: no-handler
+
+        - name: Az eduID beállításai a Keycloakban
+          ansible.builtin.shell:
+            cmd: "{{ compose }} exec -T keycloak bash -s < deploy/keycloak/sync-eduid.sh"
+            chdir: "{{ app_dir }}"
+          changed_when: true
+
+        - name: Az oldal elérhető kívülről, HTTPS-en
+          ansible.builtin.uri:
+            url: "https://{{ domain }}/healthz"
+            return_content: true
+            validate_certs: "{{ not staging and validate_certs | default(true) | bool }}"
+          delegate_to: localhost
+          register: health
+          until: health.status == 200 and health.content == 'ok'
+          retries: 18
+          delay: 10
+      rescue:
+        - name: Visszaállás az előző változatra
+          ansible.builtin.shell:
+            cmd: >-
+              cp -a previous/. . &&
+              {{ compose }} up -d --wait --wait-timeout 300 --remove-orphans &&
+              {{ compose }} restart proxy
+            chdir: "{{ app_dir }}"
+          changed_when: true
+          when: current.stat.exists
+
+        # Különben a következő kitétel ezt a hibás állapotot hinné előző változatnak.
+        - name: Sikertelen első kitétel leállítása (az adatok megmaradnak)
+          ansible.builtin.shell:
+            cmd: "if [ -e .env.prod ]; then {{ compose }} down; rm -f .env.prod; fi"
+            chdir: "{{ app_dir }}"
+          changed_when: true
+          when: not current.stat.exists
+
+        - name: Sikertelen
+          ansible.builtin.fail:
+            msg: >-
+              A kitétel nem sikerült ({{ ansible_failed_task.name }}).
+              {{ 'Az előző változat fut tovább.' if current.stat.exists else 'Korábbi változat nem volt.' }}
+              Naplók a szerveren: docs/04-telepites.md.
+
+    - name: Egy hétnél régebbi, nem használt StudyRoom image-ek törlése
+      ansible.builtin.command: >-
+        docker image prune -af --filter until=168h
+        --filter label=org.opencontainers.image.source=https://github.com/hegedussz/studyroom
+      changed_when: true
+      failed_when: false
