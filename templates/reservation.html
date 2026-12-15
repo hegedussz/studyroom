@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Foglalás – StudyRoom{% endblock %}
+
+{% block account %}{% include "_account.html" %}{% endblock %}
+
+{% block content %}
+<h1>Foglalás</h1>
+<dl class="kv">
+  <dt>Állapot</dt><dd>{{ r.status_name(now) }}</dd>
+  <dt>Terem</dt><dd>{{ r.room }}</dd>
+  <dt>Hely</dt><dd>{{ r.seat }}</dd>
+  <dt>Időpont</dt><dd>{{ r.when() }}</dd>
+</dl>
+{% if r.can_cancel(now) %}
+<form method="post" action="/reservations/{{ r.id }}/cancel"><button class="btn">Lemondás</button></form>
+<p class="hint">Lemondani a kezdés előtt bármikor tudsz.</p>
+{% endif %}
+<p><a href="/book">Új foglalás</a></p>
+{% endblock %}

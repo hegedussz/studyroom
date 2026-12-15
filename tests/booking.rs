@@ -7,7 +7,7 @@ use common::{Browser, FakeIdp, location, login, text};
 use serde_json::json;
 use sqlx::{PgPool, types::Uuid};
 use studyroom::{
-    booking::{BookingError, BookingPolicy, Cancel, cancel, list, reserve},
+    booking::{BookingError, BookingPolicy, Cancel, cancel, find, reserve},
     rooms::{availability, seed_demo},
     slot::{Slot, iso, to_local},
 };
@@ -167,9 +167,9 @@ async fn cancelling_frees_the_seat(db: PgPool) {
     assert_eq!(cancel(&db, anna, id, now()).await.unwrap(), Cancel::TooLate);
     book(&db, bela, a1, &s).await.unwrap();
 
-    let (upcoming, past) = list(&db, anna, now()).await.unwrap();
-    assert!(upcoming.is_empty());
-    assert_eq!(past[0].status_name(&now()), "Lemondva");
+    let mine = find(&db, anna, id).await.unwrap().unwrap();
+    assert_eq!(mine.status_name(&now()), "Lemondva");
+    assert!(find(&db, bela, id).await.unwrap().is_none());
 }
 
 /// Belépett felhasználó a mintatermekkel.
@@ -208,14 +208,15 @@ async fn booking_through_the_pages(db: PgPool) {
     ];
     let res = anna.post("/reservations", &form).await;
     assert_eq!(res.status(), 303, "{}", text(res).await);
-    assert_eq!(location(&res), "/reservations?booked=1");
-    let page = anna.get_text("/reservations?booked=1").await;
-    assert!(page.contains("Foglalás rögzítve.") && page.contains("10:00–11:00"));
+    let shown = location(&res);
+    let page = anna.get_text(&shown).await;
+    assert!(page.contains("10:00–11:00") && page.contains("Lemondás"));
 
     // Más ugyanoda: 409, friss alaprajzzal, ahol a hely már nem választható.
     let mut bela = browser(&db, "bela", "XYZ789").await;
     let res = bela.post("/reservations", &form).await;
     assert_eq!(res.status(), 409);
+    assert_eq!(bela.get(&shown).await.status(), 404);
     let page = text(res).await;
     assert!(page.contains("épp most foglalták le"));
     assert!(page.contains("A1 hely, nem foglalható"));
