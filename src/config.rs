@@ -3,6 +3,7 @@
 use std::net::SocketAddr;
 
 use anyhow::Context;
+use url::Url;
 
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -10,19 +11,62 @@ pub struct Config {
     pub database_url: String,
     /// `BIND_ADDR` – alapértelmezés: `0.0.0.0:8080`.
     pub bind_addr: SocketAddr,
+    pub oidc: OidcConfig,
+}
+
+/// A Keycloak-kliens beállításai (ADR-0006).
+#[derive(Clone)]
+pub struct OidcConfig {
+    /// `BASE_URL` – az alkalmazás böngészőből látható címe, pl. `http://localhost:8080`.
+    pub base_url: Url,
+    /// `OIDC_ISSUER` – a realm böngészőből látható címe.
+    pub issuer: String,
+    /// `OIDC_INTERNAL_URL` – a realm címe az alkalmazás felől, ha eltér az
+    /// issuertől (pl. a compose-hálózaton `http://keycloak:8080/realms/studyroom`).
+    pub internal_url: String,
+    /// `OIDC_CLIENT_ID`
+    pub client_id: String,
+    /// `OIDC_CLIENT_SECRET`
+    pub client_secret: String,
+}
+
+/// A titok ne kerülhessen a naplóba.
+impl std::fmt::Debug for OidcConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OidcConfig")
+            .field("base_url", &self.base_url.as_str())
+            .field("issuer", &self.issuer)
+            .field("internal_url", &self.internal_url)
+            .field("client_id", &self.client_id)
+            .finish_non_exhaustive()
+    }
+}
+
+fn required(name: &str) -> anyhow::Result<String> {
+    std::env::var(name).with_context(|| format!("a(z) {name} környezeti változó hiányzik"))
 }
 
 impl Config {
     pub fn from_env() -> anyhow::Result<Self> {
-        let database_url =
-            std::env::var("DATABASE_URL").context("a DATABASE_URL környezeti változó hiányzik")?;
+        let database_url = required("DATABASE_URL")?;
         let bind_addr = std::env::var("BIND_ADDR")
             .unwrap_or_else(|_| "0.0.0.0:8080".into())
             .parse()
             .context("a BIND_ADDR érvénytelen (pl. 0.0.0.0:8080)")?;
+        let issuer = required("OIDC_ISSUER")?;
+        let oidc = OidcConfig {
+            base_url: required("BASE_URL")?
+                .parse()
+                .context("a BASE_URL érvénytelen (pl. http://localhost:8080)")?,
+            internal_url: std::env::var("OIDC_INTERNAL_URL").unwrap_or_else(|_| issuer.clone()),
+            issuer,
+            client_id: required("OIDC_CLIENT_ID")?,
+            client_secret: required("OIDC_CLIENT_SECRET")?,
+        };
         Ok(Self {
             database_url,
             bind_addr,
+            oidc,
         })
     }
 }

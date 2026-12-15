@@ -54,7 +54,7 @@ A történetek GitHub issue-ként kerülnek a backlogba (lásd
 
 | ID | Történet | Elfogadási feltételek | Prio |
 | --- | --- | --- | --- |
-| US-01 | Hallgatóként eduID-val szeretnék belépni, hogy ne kelljen külön jelszót megjegyeznem. | eduID gomb → intézményválasztó → visszatérés után bejelentkezett állapot; név, e-mail és affiliáció az IdP-től érkezik | Must |
+| US-01 | Hallgatóként eduID-val szeretnék belépni, hogy ne kelljen külön jelszót megjegyeznem. | eduID gomb → intézményválasztó → visszatérés után bejelentkezett állapot; név, e-mail és Neptun-kód az IdP-től érkezik | Must |
 | US-02 | Hallgatóként Google-fiókkal is be szeretnék tudni lépni, ha nincs eduID-m. | Google gomb → Google-belépés → visszatérés | Must |
 | US-03 | Nem eduID-s belépés után a rendszer kérje be a hiányzó adataimat, és ezek nélkül ne engedjen foglalni. | Első belépéskor profilűrlap: teljes név, Neptun-kód (6 karakter, `[A-Z0-9]`), kar, ÁSZF elfogadása; validációs hibák mezőnként jelennek meg | Must |
 | US-04 | Felhasználóként ki szeretnék tudni lépni. | A session törlődik, a Keycloak-session is lezárul | Must |
@@ -109,7 +109,7 @@ A történetek GitHub issue-ként kerülnek a backlogba (lásd
 | --- | --- | --- |
 | NFR-1 | Teljesítmény | A foglalási kérés p95 válaszideje < 300 ms, 200 párhuzamos felhasználóig |
 | NFR-2 | Konzisztencia | Kettős foglalás versenyhelyzetben sem jöhet létre (DB constraint) |
-| NFR-3 | Biztonság | OIDC Authorization Code + PKCE; HttpOnly, Secure, SameSite=Lax session-süti; CSRF-token az űrlapokon |
+| NFR-3 | Biztonság | OIDC Authorization Code + PKCE; HttpOnly, Secure, SameSite=Lax session-süti; CSRF-védelem az űrlapokon |
 | NFR-4 | Adatvédelem (GDPR) | Csak a szükséges személyes adatokat tároljuk; a fiók törölhető; a 6 hónapnál régebbi foglalásokat anonimizáljuk |
 | NFR-5 | Hordozhatóság | Az egész rendszer `docker compose up` paranccsal elindul |
 | NFR-6 | Megfigyelhetőség | Strukturált (JSON) naplók a `tracing` segítségével; `/healthz` és `/readyz` végpont |

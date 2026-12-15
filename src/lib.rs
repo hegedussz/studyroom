@@ -22,9 +22,12 @@ pub mod web;
 
 pub use web::app;
 
+use std::sync::Arc;
+
 /// A handlerek által megosztott állapot. Új szolgáltatás (pl. OIDC kliens,
 /// mailer) ide kerül mezőként.
 #[derive(Clone)]
 pub struct AppState {
     pub db: sqlx::PgPool,
+    pub oidc: Arc<auth::Oidc>,
 }

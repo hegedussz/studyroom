@@ -1,0 +1,6 @@
+[advisories]
+ignore = [
+    # Marvin-támadás az rsa crate privát kulcsos műveletei ellen; nincs javított kiadás.
+    # Az openidconnect csak az id_token aláírásának ellenőrzésére, nyilvános kulccsal használja.
+    { id = "RUSTSEC-2023-0071", reason = "csak nyilvános kulcsos művelet, nem érintett" },
+]

@@ -1,7 +1,21 @@
+use askama::Template;
 use axum::{
     http::StatusCode,
-    response::{IntoResponse, Response},
+    response::{Html, IntoResponse, Redirect, Response},
 };
+
+#[derive(Template)]
+#[template(path = "error.html")]
+struct ErrorTemplate<'a> {
+    message: &'a str,
+}
+
+fn page(status: StatusCode, message: &str) -> Response {
+    match (ErrorTemplate { message }).render() {
+        Ok(html) => (status, Html(html)).into_response(),
+        Err(_) => (status, message.to_owned()).into_response(),
+    }
+}
 
 pub type AppResult<T> = Result<T, AppError>;
 
@@ -13,6 +27,13 @@ pub enum AppError {
     NotFound,
     #[error("{0}")]
     BadRequest(String),
+    #[error("{0}")]
+    Conflict(String),
+    /// Nincs belépve: a kezdőlapra irányítjuk, ott vannak a belépés gombok.
+    #[error("bejelentkezés szükséges")]
+    Unauthenticated,
+    #[error(transparent)]
+    Session(#[from] tower_sessions::session::Error),
     #[error(transparent)]
     Database(#[from] sqlx::Error),
     #[error(transparent)]
@@ -24,13 +45,13 @@ pub enum AppError {
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         match self {
-            Self::NotFound => {
-                (StatusCode::NOT_FOUND, "A keresett oldal nem található.").into_response()
-            }
-            Self::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg).into_response(),
+            Self::NotFound => page(StatusCode::NOT_FOUND, "A keresett oldal nem található."),
+            Self::BadRequest(msg) => page(StatusCode::BAD_REQUEST, &msg),
+            Self::Conflict(msg) => page(StatusCode::CONFLICT, &msg),
+            Self::Unauthenticated => Redirect::to("/").into_response(),
             err => {
                 tracing::error!(error = ?err, "belső hiba");
-                (StatusCode::INTERNAL_SERVER_ERROR, "Belső hiba történt.").into_response()
+                page(StatusCode::INTERNAL_SERVER_ERROR, "Belső hiba történt.")
             }
         }
     }

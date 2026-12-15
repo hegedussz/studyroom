@@ -9,18 +9,22 @@ mod health;
 mod pages;
 
 use axum::Router;
-use tower_http::{services::ServeDir, trace::TraceLayer};
+use tower_http::{csrf::CsrfLayer, services::ServeDir, trace::TraceLayer};
 
 pub use error::{AppError, AppResult};
 pub use pages::render;
 
-use crate::AppState;
+use crate::{AppState, auth};
 
 /// A teljes alkalmazás routere.
 pub fn app(state: AppState) -> Router {
+    let sessions = auth::session::layer(state.db.clone(), state.oidc.uses_https());
     Router::new()
-        .merge(health::routes())
         .merge(pages::routes())
+        .merge(auth::routes())
+        .layer(sessions)
+        .layer(CsrfLayer::new()) // NFR-3: idegen oldalról nem küldhető űrlap
+        .merge(health::routes())
         .nest_service("/static", ServeDir::new("static"))
         .layer(TraceLayer::new_for_http())
         .with_state(state)

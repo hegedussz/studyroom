@@ -1,6 +1,5 @@
 # Alap: app + db. Fejlesztéskor a docker-compose.override.yml automatikusan
 # hozzáadódik (nyitott portok, Mailpit); élesben a docker-compose.prod.yml (#28).
-# A Keycloak a belépéssel (#9) kerül be.
 name: studyroom
 
 services:
@@ -10,8 +9,16 @@ services:
     environment:
       DATABASE_URL: postgres://studyroom:${POSTGRES_PASSWORD:-studyroom}@db:5432/studyroom
       RUST_LOG: ${RUST_LOG:-studyroom=info,tower_http=info}
+      BASE_URL: ${BASE_URL:-http://localhost:8080}
+      # A böngészőből látható cím; az app a belső hálózaton éri el ugyanazt a realmet.
+      OIDC_ISSUER: ${KEYCLOAK_URL:-http://localhost:8081}/realms/studyroom
+      OIDC_INTERNAL_URL: http://keycloak:8080/realms/studyroom
+      OIDC_CLIENT_ID: studyroom-app
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-studyroom-dev-secret}
     depends_on:
       db:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
     restart: unless-stopped
 
@@ -28,6 +35,40 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
+
+  # Identity broker (ADR-0006). Csak az első induláskor importálja a realmet.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start", "--import-realm"]
+    environment:
+      KC_HOSTNAME: ${KEYCLOAK_URL:-http://localhost:8081}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      JAVA_OPTS_KC_HEAP: -Xms64m -Xmx512m
+      # A realm.json helyőrzői
+      BASE_URL: ${BASE_URL:-http://localhost:8080}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-studyroom-dev-secret}
+      EDUID_SP_ENTITY_ID: ${KEYCLOAK_URL:-http://localhost:8081}/realms/studyroom
+      EDUID_IDP_ENTITY_ID: ${EDUID_IDP_ENTITY_ID:-}
+      EDUID_SSO_URL: ${EDUID_SSO_URL:-}
+      EDUID_SLO_URL: ${EDUID_SLO_URL:-}
+      EDUID_METADATA_URL: ${EDUID_METADATA_URL:-}
+    volumes:
+      - ./deploy/keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
+    healthcheck:
+      # Az image-ben nincs curl.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 &&
+          read -r line <&3 && [[ "$$line" == *" 200 "* ]]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
     restart: unless-stopped
 
 volumes:
