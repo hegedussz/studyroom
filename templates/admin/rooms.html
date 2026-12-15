@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Termek – StudyRoom{% endblock %}
+{% block account %}{% include "_account.html" %}{% endblock %}
+
+{% block content %}
+<h1>Adminisztráció</h1>
+{% let tab = "rooms" %}{% include "admin/_nav.html" %}
+<p><a class="btn primary" href="/admin/rooms/new">Új terem</a></p>
+<div class="scroll"><table>
+  <thead><tr><th>Terem</th><th>Hely</th><th>Helyek</th><th>Élő foglalás</th><th>Állapot</th><th></th></tr></thead>
+  <tbody>
+    {% for r in rooms %}
+    <tr>
+      <td><a href="/admin/rooms/{{ r.id }}">{{ r.name }}</a></td>
+      <td>{{ r.building }}, {{ r.floor_name() }}</td>
+      <td>{{ r.seats }}</td>
+      <td>{{ r.upcoming }}</td>
+      <td>{% if r.active %}Aktív{% else %}Inaktív{% endif %}</td>
+      <td><a href="/admin/rooms/{{ r.id }}/seats" aria-label="{{ r.name }} helyei">Helyek szerkesztése</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6">Még nincs terem.</td></tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

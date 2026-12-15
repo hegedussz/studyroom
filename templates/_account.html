@@ -1,5 +1,6 @@
 <nav class="nav">
   <a href="/book">Foglalás</a>
+  {% if user.is_admin() %}<a href="/admin/rooms">Admin</a>{% endif %}
 </nav>
 <div class="account">
   <a href="/profile">{{ user.full_name }}</a>

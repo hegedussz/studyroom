@@ -1,6 +1,9 @@
 //! Termek, helyek, alaprajz, nyitvatartás és szabad helyek lekérdezése.
 //!
-//! US-10, US-11.
+//! US-10, US-11; szerkesztés: US-30, US-31.
+
+pub mod edit;
+pub mod plan;
 
 use sqlx::{PgPool, types::Uuid};
 use time::Time;

@@ -29,6 +29,8 @@ pub enum AppError {
     BadRequest(String),
     #[error("{0}")]
     Conflict(String),
+    #[error("nincs jogosultság")]
+    Forbidden,
     /// Nincs belépve: a kezdőlapra irányítjuk, ott vannak a belépés gombok.
     #[error("bejelentkezés szükséges")]
     Unauthenticated,
@@ -46,6 +48,10 @@ impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         match self {
             Self::NotFound => page(StatusCode::NOT_FOUND, "A keresett oldal nem található."),
+            Self::Forbidden => page(
+                StatusCode::FORBIDDEN,
+                "Ehhez az oldalhoz nincs jogosultságod.",
+            ),
             Self::BadRequest(msg) => page(StatusCode::BAD_REQUEST, &msg),
             Self::Conflict(msg) => page(StatusCode::CONFLICT, &msg),
             Self::Unauthenticated => Redirect::to("/").into_response(),
