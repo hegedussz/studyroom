@@ -1,5 +1,6 @@
-# Alap: app + db. Fejlesztéskor a docker-compose.override.yml automatikusan
-# hozzáadódik (nyitott portok, Mailpit); élesben a docker-compose.prod.yml (#28).
+# Alap: app, db, keycloak. Fejlesztéskor a docker-compose.override.yml automatikusan
+# hozzáadódik (nyitott portok, Mailpit); élesben a docker-compose.prod.yml
+# (docs/04-telepites.md).
 name: studyroom
 
 services:

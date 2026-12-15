@@ -20,7 +20,7 @@ A rendszer követelménye, hogy konténerizáltan fusson. Több komponens van
 
 - `docker-compose.yml` – app, db, keycloak
 - `docker-compose.override.yml` (dev) – mailpit, mock SAML IdP, nyitott portok
-- `docker-compose.prod.yml` – caddy, image a GHCR-ből, restart policy, volume-ok
+- `docker-compose.prod.yml` – caddy, image a GHCR-ből, kötelező titkok, Keycloak saját adatbázissal a `/kc` útvonalon ([telepítési útmutató](../04-telepites.md))
 
 **Dockerfile** – többlépcsős build:
 

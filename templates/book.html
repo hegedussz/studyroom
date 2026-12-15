@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 
 {% block title %}Helyfoglalás – StudyRoom{% endblock %}
-{% block head %}<script src="/static/htmx.min.js" defer></script>{% endblock %}
+{% block head %}<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}'>
+  <script src="/static/htmx.min.js" defer></script>{% endblock %}
 
 {% block account %}{% include "_account.html" %}{% endblock %}
 
