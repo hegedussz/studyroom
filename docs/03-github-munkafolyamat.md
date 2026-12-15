@@ -48,7 +48,7 @@ köti össze az issue-kat és a PR-eket.
 | Fájl | Mit csinál | Mikor |
 | --- | --- | --- |
 | `.github/workflows/ci.yml` | fmt, clippy, teszt Postgres service containerrel, sqlx offline ellenőrzés | push / PR (csak ha van `Cargo.toml`) |
-| `.github/workflows/docker.yml` | Image build és push a GHCR-be, majd Trivy image scan | push a `main` ágra, `v*` tag |
+| `.github/workflows/docker.yml` | Image build, próbaindítás, Trivy image scan; push a GHCR-be (PR-en nem) | push a `main` ágra, `v*` tag, az image-et érintő PR |
 | `.github/workflows/security.yml` | Trivy (függőségek, titkok, IaC), cargo-deny (RustSec), CodeQL | push / PR / hetente |
 | `.github/workflows/pages.yml` | A prototípus közzététele a GitHub Pages-en | `docs/prototype/**` változásakor |
 | `.github/dependabot.yml` | Függőségfrissítő PR-ek (cargo, actions, docker) | hetente |

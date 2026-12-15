@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1
 
 # --- 1. Függőségek cache-elése cargo-chef-fel (ADR-0009) ---
-FROM rust:1-slim-bookworm AS chef
+# Alpine: a célplatform musl, így a bináris teljesen statikus.
+FROM rust:1-alpine AS chef
+RUN apk add --no-cache musl-dev
 RUN cargo install cargo-chef --locked
 WORKDIR /app
 
@@ -19,8 +21,9 @@ RUN cargo build --release --locked --bin studyroom
 
 # --- 3. Futtatás: distroless, nem root ---
 # A sablonok (Askama) és a migrációk (sqlx::migrate!) a binárisba fordulnak,
-# így futásidőben csak a statikus fájlok kellenek.
-FROM gcr.io/distroless/cc-debian12:nonroot
+# így futásidőben csak a statikus fájlok kellenek. A static image-ben nincs
+# glibc és OpenSSL, amelyek sérülékenységei a Trivy-kaput rendre megfognák.
+FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
 COPY --from=builder /app/target/release/studyroom /app/studyroom
 COPY --from=builder /app/static /app/static

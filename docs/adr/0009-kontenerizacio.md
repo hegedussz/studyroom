@@ -24,9 +24,9 @@ A rendszer követelménye, hogy konténerizáltan fusson. Több komponens van
 
 **Dockerfile** – többlépcsős build:
 
-1. `rust:1-slim-bookworm` + `cargo-chef` → függőségek cache-elése
+1. `rust:1-alpine` (musl, statikus bináris) + `cargo-chef` → függőségek cache-elése
 2. `cargo build --release` (`SQLX_OFFLINE=true`)
-3. Futtatás: `gcr.io/distroless/cc-debian12:nonroot` (~30 MB), csak a bináris és a `static/` másolódik át (a sablonok és a migrációk fordításkor a binárisba kerülnek)
+3. Futtatás: `gcr.io/distroless/static-debian12:nonroot`; nincs benne glibc és OpenSSL (a TLS-t a `rustls` adja), csak a bináris és a `static/` másolódik át (a sablonok és a migrációk fordításkor a binárisba kerülnek)
 
 Healthcheck: `/healthz`, a distroless image-ben shell és curl nélkül a `studyroom healthcheck` alparanccsal; a `depends_on` feltétele `service_healthy` (a db és a keycloak felé).
 
