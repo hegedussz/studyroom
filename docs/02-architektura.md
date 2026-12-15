@@ -513,6 +513,7 @@ flowchart LR
 | GET | `/book` | Foglalás: szűrő, teremlista, alaprajz, automatikus javaslat (`auto=go`) | teljes profil |
 | POST | `/reservations` | Foglalás létrehozása | teljes profil |
 | GET | `/reservations` | Saját foglalások | teljes profil |
+| GET | `/reservations/{id}` | Egy foglalás visszaigazoló oldala | tulajdonos |
 | POST | `/reservations/{id}/cancel` | Lemondás | tulajdonos |
 | GET | `/reservations/{id}/foglalas.ics` | Naptárfájl | tulajdonos |
 | * | `/admin/**` | Termek, helyek, lezárások, szabályok, statisztika | admin |

@@ -1,4 +1,4 @@
-//! Foglalás, lemondás, saját foglalások (US-13..16).
+//! Foglalás, lemondás (US-13, US-15, US-16).
 
 use sqlx::{PgPool, types::Uuid};
 use time::OffsetDateTime;
@@ -149,10 +149,6 @@ pub struct Reservation {
 }
 
 impl Reservation {
-    pub fn is_upcoming(&self, now: OffsetDateTime) -> bool {
-        self.status == "confirmed" && self.end > now
-    }
-
     pub fn can_cancel(&self, now: &OffsetDateTime) -> bool {
         self.status == "confirmed" && self.start > *now
     }
@@ -176,26 +172,19 @@ impl Reservation {
     }
 }
 
-/// A felhasználó foglalásai: (közelgő, korábbi).
-pub async fn list(
-    db: &PgPool,
-    user_id: Uuid,
-    now: OffsetDateTime,
-) -> sqlx::Result<(Vec<Reservation>, Vec<Reservation>)> {
-    let all = sqlx::query_as!(
+/// A felhasználó egy foglalása; másé nem látható.
+pub async fn find(db: &PgPool, user_id: Uuid, id: Uuid) -> sqlx::Result<Option<Reservation>> {
+    sqlx::query_as!(
         Reservation,
         r#"SELECT v.id, r.name AS room, s.label AS seat, v.status,
                   lower(v.period) AS "start!", upper(v.period) AS "end!"
            FROM reservations v
            JOIN seats s ON s.id = v.seat_id
            JOIN rooms r ON r.id = s.room_id
-           WHERE v.user_id = $1
-           ORDER BY lower(v.period) DESC"#,
+           WHERE v.id = $1 AND v.user_id = $2"#,
+        id,
         user_id
     )
-    .fetch_all(db)
-    .await?;
-    let (mut upcoming, past): (Vec<_>, Vec<_>) = all.into_iter().partition(|r| r.is_upcoming(now));
-    upcoming.reverse(); // a legközelebbi legyen elöl
-    Ok((upcoming, past))
+    .fetch_optional(db)
+    .await
 }

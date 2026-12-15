@@ -142,11 +142,11 @@ pub(super) fn build(
     base_url: &Url,
     now: OffsetDateTime,
 ) -> anyhow::Result<Message> {
-    let url = base_url.join(if kind.is_active() {
-        "/reservations"
+    let url = if kind.is_active() {
+        base_url.join(&format!("/reservations/{}", d.reservation_id))?
     } else {
-        "/book"
-    })?;
+        base_url.join("/book")?
+    };
     let (intro, active, url) = (kind.intro(), kind.is_active(), url.as_str());
     let text = TextTemplate {
         intro,

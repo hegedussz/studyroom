@@ -13,7 +13,7 @@ use time::{Duration, OffsetDateTime};
 
 use super::{
     BookingError, BookingPolicy, Cancel, Reservation, allocator, cancel as cancel_reservation,
-    list, reserve,
+    find, reserve,
 };
 use crate::{
     AppState,
@@ -28,7 +28,8 @@ use crate::{
 pub fn routes(state: &AppState) -> Router<AppState> {
     Router::new()
         .route("/book", get(book))
-        .route("/reservations", get(mine).post(create))
+        .route("/reservations", post(create))
+        .route("/reservations/{id}", get(show))
         .route("/reservations/{id}/cancel", post(cancel))
         .route("/reservations/{id}/foglalas.ics", get(ics))
         .route_layer(from_fn_with_state(state.clone(), require_complete_profile))
@@ -272,7 +273,7 @@ async fn create(
     let err = match reserve(&state.db, &policy, user.id, seat, &slot, now).await {
         Ok(id) => {
             tracing::info!(reservation_id = %id, "foglalás");
-            return Ok(Redirect::to("/reservations?booked=1").into_response());
+            return Ok(Redirect::to(&format!("/reservations/{id}")).into_response());
         }
         Err(BookingError::Database(err)) => return Err(err.into()),
         Err(err) => err,
@@ -302,41 +303,27 @@ async fn ics(
     Ok((headers, calendar(&details, OffsetDateTime::now_utc())).into_response())
 }
 
-#[derive(Deserialize)]
-struct MineQuery {
-    booked: Option<String>,
-    cancelled: Option<String>,
-}
-
 #[derive(Template)]
-#[template(path = "reservations.html")]
-struct MineTemplate {
+#[template(path = "reservation.html")]
+struct ReservationTemplate {
     user: User,
-    message: Option<&'static str>,
     now: OffsetDateTime,
-    max_active: i64,
-    upcoming: Vec<Reservation>,
-    past: Vec<Reservation>,
+    r: Reservation,
 }
 
-async fn mine(
+/// Egy foglalás visszaigazoló oldala, a lemondás gombbal.
+async fn show(
     State(state): State<AppState>,
     user: User,
-    Query(query): Query<MineQuery>,
+    Path(id): Path<Uuid>,
 ) -> AppResult<Html<String>> {
-    let now = OffsetDateTime::now_utc();
-    let (upcoming, past) = list(&state.db, user.id, now).await?;
-    render(&MineTemplate {
+    let r = find(&state.db, user.id, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    render(&ReservationTemplate {
         user,
-        message: match (query.booked, query.cancelled) {
-            (Some(_), _) => Some("Foglalás rögzítve."),
-            (_, Some(_)) => Some("Foglalás lemondva, a hely felszabadult."),
-            _ => None,
-        },
-        now,
-        max_active: BookingPolicy::default().max_active,
-        upcoming,
-        past,
+        now: OffsetDateTime::now_utc(),
+        r,
     })
 }
 
@@ -346,7 +333,7 @@ async fn cancel(
     Path(id): Path<Uuid>,
 ) -> AppResult<Redirect> {
     match cancel_reservation(&state.db, user.id, id, OffsetDateTime::now_utc()).await? {
-        Cancel::Done => Ok(Redirect::to("/reservations?cancelled=1")),
+        Cancel::Done => Ok(Redirect::to(&format!("/reservations/{id}"))),
         Cancel::NotFound => Err(AppError::NotFound),
         Cancel::TooLate => Err(AppError::Conflict(
             "Ez a foglalás már elkezdődött, vagy korábban lemondtad.".into(),
