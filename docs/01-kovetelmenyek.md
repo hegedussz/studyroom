@@ -56,7 +56,7 @@ A történetek GitHub issue-ként kerülnek a backlogba (lásd
 | --- | --- | --- | --- |
 | US-01 | Hallgatóként eduID-val szeretnék belépni, hogy ne kelljen külön jelszót megjegyeznem. | eduID gomb → intézményválasztó → visszatérés után bejelentkezett állapot; név, e-mail és Neptun-kód az IdP-től érkezik | Must |
 | US-02 | Hallgatóként Google-fiókkal is be szeretnék tudni lépni, ha nincs eduID-m. | Google gomb → Google-belépés → visszatérés | Must |
-| US-03 | Nem eduID-s belépés után a rendszer kérje be a hiányzó adataimat, és ezek nélkül ne engedjen foglalni. | Első belépéskor profilűrlap: teljes név, Neptun-kód (6 karakter, `[A-Z0-9]`), kar, ÁSZF elfogadása; validációs hibák mezőnként jelennek meg | Must |
+| US-03 | Nem eduID-s belépés után a rendszer kérje be a hiányzó adataimat, és ezek nélkül ne engedjen foglalni. | Első belépéskor profilűrlap: teljes név, Neptun-kód (6 karakter, `[A-Z0-9]`), kar (nem kötelező), ÁSZF elfogadása; validációs hibák mezőnként jelennek meg | Must |
 | US-04 | Felhasználóként ki szeretnék tudni lépni. | A session törlődik, a Keycloak-session is lezárul | Must |
 
 ### Foglalás

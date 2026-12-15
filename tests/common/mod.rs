@@ -145,6 +145,23 @@ async fn token(State(idp): State<FakeIdp>, Form(form): Form<Vec<(String, String)
     }))
 }
 
+/// Végigviszi a belépést a megadott claimekkel.
+pub async fn login(browser: &mut Browser, idp: &FakeIdp, mut claims: Value) -> Response<Body> {
+    let url = location(&browser.get("/login?idp=eduid").await);
+    let auth: std::collections::HashMap<String, String> = url::Url::parse(&url)
+        .unwrap()
+        .query_pairs()
+        .into_owned()
+        .collect();
+    if claims.get("nonce").is_none() {
+        claims["nonce"] = json!(auth["nonce"]);
+    }
+    idp.set_claims(claims);
+    browser
+        .get(&format!("/auth/callback?code=abc&state={}", auth["state"]))
+        .await
+}
+
 /// Egyetlen session-sütit kezelő kliens.
 pub struct Browser {
     app: Router,
@@ -157,14 +174,29 @@ impl Browser {
     }
 
     pub async fn send(&mut self, method: &str, uri: &str) -> Response<Body> {
-        let mut req = Request::builder().method(method).uri(uri);
+        self.request(method, uri, Body::empty()).await
+    }
+
+    /// Űrlap elküldése (`application/x-www-form-urlencoded`).
+    pub async fn post(&mut self, uri: &str, form: &[(&str, &str)]) -> Response<Body> {
+        let body = url::form_urlencoded::Serializer::new(String::new())
+            .extend_pairs(form)
+            .finish();
+        self.request("POST", uri, Body::from(body)).await
+    }
+
+    async fn request(&mut self, method: &str, uri: &str, body: Body) -> Response<Body> {
+        let mut req = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded");
         if let Some(cookie) = &self.cookie {
             req = req.header(header::COOKIE, cookie);
         }
         let res = self
             .app
             .clone()
-            .oneshot(req.body(Body::empty()).unwrap())
+            .oneshot(req.body(body).unwrap())
             .await
             .unwrap();
         if let Some(set) = res.headers().get(header::SET_COOKIE) {

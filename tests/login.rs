@@ -4,7 +4,7 @@ mod common;
 
 use std::collections::HashMap;
 
-use common::{Browser, FakeIdp, location, text};
+use common::{Browser, FakeIdp, location, login, text};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use studyroom::auth::{Identity, LoginError, Provider, sign_in};
@@ -27,22 +27,6 @@ fn anna() -> Value {
         "display_name": "Kiss Anna",
         "neptun": "ABC123",
     })
-}
-
-/// Végigviszi a belépést a megadott claimekkel.
-async fn login(
-    browser: &mut Browser,
-    idp: &FakeIdp,
-    mut claims: Value,
-) -> axum::http::Response<axum::body::Body> {
-    let auth = query(&location(&browser.get("/login?idp=eduid").await));
-    if claims.get("nonce").is_none() {
-        claims["nonce"] = json!(auth["nonce"]);
-    }
-    idp.set_claims(claims);
-    browser
-        .get(&format!("/auth/callback?code=abc&state={}", auth["state"]))
-        .await
 }
 
 #[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
@@ -71,7 +55,7 @@ async fn eduid_login_and_logout(db: PgPool) {
     let before = browser.cookie.clone();
     let res = login(&mut browser, &idp, anna()).await;
     assert_eq!(res.status(), 303, "{}", text(res).await);
-    assert_eq!(location(&res), "/");
+    assert_eq!(location(&res), "/book");
     assert_ne!(browser.cookie, before, "új session-azonosító kell");
     assert!(
         idp.token_request
@@ -81,8 +65,8 @@ async fn eduid_login_and_logout(db: PgPool) {
             .any(|(k, _)| k == "code_verifier")
     );
 
-    let page = browser.get_text("/").await;
-    assert!(page.contains("Szia, Kiss Anna!") && page.contains("Beléptél. "));
+    let page = browser.get_text("/book").await;
+    assert!(page.contains("Szia, Kiss Anna!"));
     let (neptun, complete): (String, bool) =
         sqlx::query_as("SELECT neptun_code, profile_completed_at IS NOT NULL FROM users")
             .fetch_one(&db)

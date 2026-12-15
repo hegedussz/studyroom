@@ -1,27 +1,9 @@
 {% extends "base.html" %}
 
-{% block account %}
-{% if let Some(user) = user %}
-<div class="account">
-  <span>{{ user.full_name }}</span>
-  <form method="post" action="/logout"><button class="btn">Kilépés</button></form>
-</div>
-{% endif %}
-{% endblock %}
-
 {% block content %}
-{% if let Some(user) = user %}
-<h1>Szia, {{ user.full_name }}!</h1>
-{% if user.is_profile_complete() %}
-<p>Beléptél. A helyfoglalás hamarosan elérhető.</p>
-{% else %}
-<p>Beléptél, de a foglaláshoz még hiányoznak adataid.</p>
-{% endif %}
-{% else %}
 <div class="login">
   <h1>StudyRoom</h1>
   <p>Foglalj helyet a tanulószobákban – pár kattintással.</p>
   <a class="btn primary" href="/login?idp=eduid">Belépés eduID-val</a>
 </div>
-{% endif %}
 {% endblock %}

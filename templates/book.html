@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block title %}Helyfoglalás – StudyRoom{% endblock %}
+
+{% block account %}{% include "_account.html" %}{% endblock %}
+
+{% block content %}
+<h1>Helyfoglalás</h1>
+<p>Szia, {{ user.full_name }}! A helyfoglalás hamarosan elérhető.</p>
+{% endblock %}

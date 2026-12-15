@@ -23,6 +23,7 @@ pub fn routes() -> Router<AppState> {
         .route("/login", get(login))
         .route("/auth/callback", get(callback))
         .route("/logout", post(logout))
+        .merge(super::profile::routes())
 }
 
 #[derive(Deserialize)]
@@ -85,7 +86,7 @@ async fn callback(
     session.insert(USER_ID, user.id).await?;
     session.insert(ID_TOKEN, id_token).await?;
     tracing::info!(user_id = %user.id, provider = identity.provider.as_str(), "belépés");
-    Ok(Redirect::to("/"))
+    Ok(Redirect::to("/book")) // hiányos profillal onnan az adatbekérőre jut
 }
 
 /// A helyi session akkor is törlődik, ha a Keycloak nem érhető el.
