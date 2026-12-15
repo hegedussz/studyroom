@@ -18,7 +18,10 @@ pub async fn connect(database_url: &str) -> anyhow::Result<PgPool> {
 }
 
 pub async fn migrate(pool: &PgPool) -> anyhow::Result<()> {
-    MIGRATOR
+    // Visszaálláskor a régi változat egy újabb sémával indul: a számára
+    // ismeretlen, már lefutott migráció nem hiba (ADR-0012).
+    sqlx::migrate!("./migrations")
+        .set_ignore_missing(true)
         .run(pool)
         .await
         .context("az adatbázis-migráció sikertelen")

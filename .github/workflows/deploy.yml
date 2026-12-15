@@ -1,0 +1,107 @@
+name: Deploy
+
+# Kézzel indítható: Actions → Deploy → Run workflow (ADR-0012, docs/04-telepites.md)
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Művelet
+        type: choice
+        options:
+          - kitétel
+          - szerver előkészítése és kitétel
+          - belső jelszavak cseréje és kitétel
+      commit:
+        description: A kitelepítendő commit (üresen a main legfrissebb változata)
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Minden ellenőrzés sikeres?
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+        run: ./deploy/verify.sh "${COMMIT:-$GITHUB_SHA}"
+
+  deploy:
+    name: Kitétel
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    # Jóváhagyás és titkok: Settings → Environments → production
+    environment:
+      name: production
+      url: https://${{ vars.DOMAIN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          persist-credentials: false
+      - run: pipx install ansible-core==2.17.12
+      - name: SSH-kulcs
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          echo "ANSIBLE_SSH_ARGS=-o UserKnownHostsFile=$RUNNER_TEMP/known_hosts -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes" >> "$GITHUB_ENV"
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+      - name: Szerver előkészítése
+        if: inputs.task == 'szerver előkészítése és kitétel'
+        working-directory: deploy/ansible
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+          PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          ADMIN: ${{ vars.DEPLOY_ADMIN || 'root' }}
+        run: |
+          echo "production ansible_host=$HOST ansible_port=$PORT ansible_user=$ADMIN" > "$RUNNER_TEMP/admin"
+          jq -n --arg key "$(ssh-keygen -y -f "$RUNNER_TEMP/key")" '{deploy_public_key: $key}' > "$RUNNER_TEMP/vars.json"
+          ansible-playbook -i "$RUNNER_TEMP/admin" --private-key "$RUNNER_TEMP/key" site.yml -e "@$RUNNER_TEMP/vars.json"
+      - name: Kitétel
+        working-directory: deploy/ansible
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+          PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          DOMAIN: ${{ vars.DOMAIN }}
+          ACME_STAGING: ${{ vars.ACME_STAGING }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          SMTP_USER: ${{ vars.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ROTATE: ${{ inputs.task == 'belső jelszavak cseréje és kitétel' }}
+          EDUID_IDP_ENTITY_ID: ${{ vars.EDUID_IDP_ENTITY_ID }}
+          EDUID_SSO_URL: ${{ vars.EDUID_SSO_URL }}
+          EDUID_METADATA_URL: ${{ vars.EDUID_METADATA_URL }}
+          EDUID_SLO_URL: ${{ vars.EDUID_SLO_URL }}
+        run: |
+          echo "production ansible_host=$HOST ansible_port=$PORT ansible_user=deploy" > "$RUNNER_TEMP/hosts"
+          ansible-playbook -i "$RUNNER_TEMP/hosts" --private-key "$RUNNER_TEMP/key" deploy.yml -e "version=$VERSION" -e "rotate=$ROTATE"
+          echo "Kint van: **$VERSION** – https://$DOMAIN" >> "$GITHUB_STEP_SUMMARY"
+      - name: Kulcs törlése
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key"

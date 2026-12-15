@@ -6,6 +6,7 @@ services:
     image: caddy:2-alpine
     environment:
       DOMAIN: ${DOMAIN:?}
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
     ports:
       - "80:80"
       - "443:443"
@@ -59,9 +60,8 @@ services:
       BASE_URL: https://${DOMAIN:?}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?}
       EDUID_SP_ENTITY_ID: https://${DOMAIN:?}/kc/realms/studyroom
-      EDUID_IDP_ENTITY_ID: ${EDUID_IDP_ENTITY_ID:?}
-      EDUID_SSO_URL: ${EDUID_SSO_URL:?}
-      EDUID_METADATA_URL: ${EDUID_METADATA_URL:?}
+      # eduID nélkül is elindul; üres metaadatcímet a Keycloak nem fogad el.
+      EDUID_METADATA_URL: ${EDUID_METADATA_URL:-https://eduid.invalid/metadata}
     depends_on:
       db:
         condition: service_healthy

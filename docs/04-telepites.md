@@ -5,34 +5,73 @@ Keycloak és PostgreSQL. Kifelé csak a Caddy 80-as és 443-as portja nyílik.
 
 ## 4.1 Előfeltételek
 
-- Linux szerver legalább 2 GB memóriával, Docker és a compose bővítmény (2.24 vagy újabb)
-- A szerverre mutató domain; a 80-as és 443-as port elérhető az internetről
-  (a Caddy így kér tanúsítványt)
+- Ubuntu vagy Debian szerver legalább 2 GB memóriával, kulcsos SSH-hozzáféréssel
+- A szerverre mutató domain; a 80-as és 443-as port elérhető az internetről.
+  A Caddy így magától kér és újít Let's Encrypt tanúsítványt.
 - SMTP-hozzáférés
-- eduID: az SP regisztrációja az intézményi föderációs adminisztrátornál. Az SP
-  metaadata induláskor itt érhető el:
-  `https://<domain>/kc/realms/studyroom/broker/eduid/endpoint/descriptor`
 
-## 4.2 Első indítás
+## 4.2 Egyszeri beállítás
+
+Minden jelszót a Deploy workflow állít be; a szerveren nem kell parancsot futtatni.
+
+1. A deploy kulcs **publikus** felét add meg a szerver létrehozásakor (root vagy
+   jelszó nélküli `sudo`-joggal rendelkező felhasználó kulcsaként).
+2. A GitHubon a **Settings → Environments → production** alatt:
+
+   | Név | Típus | Érték |
+   | --- | --- | --- |
+   | `DEPLOY_SSH_KEY` | titok | a deploy kulcs privát fele |
+   | `SMTP_PASSWORD` | titok | az SMTP-szolgáltatótól kapott jelszó |
+   | `DEPLOY_HOST`, `DEPLOY_PORT` | változó | a szerver címe, SSH-portja (alapból 22) |
+   | `DEPLOY_ADMIN` | változó | rendszergazda felhasználó (alapból `root`) |
+   | `DEPLOY_KNOWN_HOSTS` | változó | a szerver SSH-ujjlenyomata (`ssh-keyscan` kimenete, ellenőrizve) |
+   | `DOMAIN` | változó | a szerverre mutató domain |
+   | `MAIL_FROM` | változó | a levelek feladója |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` | változó | SMTP-kiszolgáló; 465: TLS, más port: STARTTLS (alapból 587) |
+   | `ACME_STAGING` | változó | `true`: próba-tanúsítvány; nem kötelező |
+
+3. **Actions → Deploy → Run workflow**, művelet: *szerver előkészítése és kitétel*.
+   Ez telepíti a Dockert, beállítja a tűzfalat, a `deploy` felhasználót és a napi
+   mentést, letiltja a jelszavas SSH-belépést, majd kiteszi az alkalmazást.
+
+**Jelszavak:** a belsők (adatbázis, Keycloak) az első kitételkor keletkeznek a
+szerver `/opt/studyroom/secrets` mappájában. Cseréjük: *belső jelszavak cseréje és
+kitétel*. Az SMTP-jelszó cseréjéhez írd át a titkot, és indíts új kitételt.
+Jelszót soha ne adj meg a workflow indításakor: a repó nyilvános, a napló is.
+
+Első próbához érdemes az `ACME_STAGING` változót `true` értékre állítani: a
+böngésző ilyenkor figyelmeztet, de nem fogy a Let's Encrypt kérési korlátja. Ha
+minden rendben, töröld, és indíts új kitételt.
+
+### eduID
+
+Az SP metaadata: `https://<domain>/kc/realms/studyroom/broker/eduid/endpoint/descriptor`.
+A regisztráció után vedd fel a `production` környezet változói közé, majd indíts
+kitételt; a workflow a Keycloakban is beállítja:
+`EDUID_IDP_ENTITY_ID`, `EDUID_SSO_URL`, `EDUID_METADATA_URL`, `EDUID_SLO_URL`
+(az utolsó nem kötelező). Amíg az `EDUID_SSO_URL` üres, az eduID-belépés ki van
+kapcsolva.
+
+## 4.3 Kitétel és visszaállás
+
+**Actions → Deploy → Run workflow**, majd a jóváhagyás. Parancssorból:
+`gh workflow run deploy.yml`.
+
+1. Ellenőrzi, hogy a commit minden futása sikeres.
+2. Menti az adatbázisokat.
+3. Kiteszi az új változatot, és megvárja, hogy kívülről is elérhető legyen.
+4. Hiba esetén az előző változatot indítja újra.
+
+Régebbi változathoz add meg a commitját; a Deploy workflow előtti commitok így
+nem tehetők ki. A migrációk visszafelé nem futnak le, ezért egy migráció nem
+törölhet olyat, amit az előző változat még használ (ADR-0012).
+
+## 4.4 Üzemeltetés a szerveren
 
 ```bash
-git clone https://github.com/hegedussz/studyroom.git && cd studyroom
-cp .env.prod.example .env.prod && chmod 600 .env.prod
-# .env.prod kitöltése; jelszavakhoz: openssl rand -hex 24
-
+sudo -iu deploy && cd /opt/studyroom
 alias prod='docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml'
-prod up -d
-prod ps
 ```
-
-A titkoknak nincs alapértelmezésük: hiányzó értékkel a compose hibával leáll.
-Ha a GHCR-csomag nem nyilvános, előbb `docker login ghcr.io` kell.
-
-A Keycloak realm csak az első induláskor importálódik. Az `EDUID_*` és az
-`OIDC_CLIENT_SECRET` későbbi módosítását ezért a Keycloakban is el kell végezni.
-A Keycloak adminfelülete szándékosan nem érhető el kívülről; a szerveren a
-`prod exec keycloak /opt/keycloak/bin/kcadm.sh` használható
-(`--server http://localhost:8080/kc`).
 
 Adminisztrátori jog adása belépés után:
 
@@ -41,26 +80,24 @@ prod exec db psql -U studyroom -c \
   "UPDATE users SET role = 'admin' WHERE lower(email) = lower('valaki@example.hu')"
 ```
 
-## 4.3 Frissítés
+**Mentés:** naponta 02:30-kor és minden kitétel előtt a `backups/` mappába, 14
+napig. Kézzel: `./deploy/backup.sh`. A mentés személyes adatokat és jelszavakat
+tartalmaz, és a szerverrel együtt elveszhet: rendszeresen másold máshova,
+titkosítva (NFR-4).
+
+**Visszatöltés** (a jelenlegi adatok elvesznek):
 
 ```bash
-# APP_VERSION átírása a .env.prod fájlban (pl. sha-1a2b3c4)
-git pull && prod pull app && prod up -d
-```
-
-A migrációk induláskor automatikusan lefutnak, visszafelé nem. Frissítés előtt
-ezért készíts mentést; visszaálláshoz a régi változat mellé azt kell betölteni.
-
-## 4.4 Mentés
-
-```bash
+prod stop app keycloak
 for adatbazis in studyroom keycloak; do
-  prod exec -T db pg_dump -U studyroom -Fc "$adatbazis" > "$adatbazis-$(date +%F).dump"
+  prod exec -T db pg_restore -U studyroom --clean --if-exists -d "$adatbazis" \
+    < "backups/<dátum>/$adatbazis.dump"
 done
+prod up -d
 ```
 
-A mentés személyes adatokat tartalmaz: titkosítva, a szerveren kívül tárold, és
-korlátozott ideig őrizd meg (NFR-4).
+Új szerveren az első kitétel előtt másold a mentés `secrets` mappáját az
+`/opt/studyroom` alá.
 
 ## 4.5 Ellenőrzés és hibakeresés
 

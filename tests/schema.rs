@@ -183,3 +183,16 @@ async fn closure_seat_must_belong_to_room(db: PgPool) {
     close(r2, None).execute(&db).await.unwrap();
     assert!(close(r2, Some(s)).execute(&db).await.is_err());
 }
+
+/// Visszaállás után a régi változatnak egy újabb sémával is el kell indulnia.
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn newer_migrations_do_not_block_an_older_version(db: PgPool) {
+    sqlx::query(
+        "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time)
+         VALUES (99990101000000, 'jövőbeli', true, '', 0)",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    studyroom::db::migrate(&db).await.unwrap();
+}

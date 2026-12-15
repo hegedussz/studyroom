@@ -1,3 +1,7 @@
+{
+	acme_ca {$ACME_CA}
+}
+
 {$DOMAIN} {
 	encode zstd gzip
 
