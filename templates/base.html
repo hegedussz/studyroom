@@ -7,7 +7,10 @@
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body>
-  <header class="topbar"><a href="/" class="brand">StudyRoom</a></header>
+  <header class="topbar">
+    <a href="/" class="brand">StudyRoom</a>
+    {% block account %}{% endblock %}
+  </header>
   <main>
     {% block content %}{% endblock %}
   </main>

@@ -8,6 +8,9 @@ body {
 }
 
 .topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding: 0.75rem 1.5rem;
   border-bottom: 1px solid #8884;
 }
@@ -22,4 +25,38 @@ main {
   max-width: 60rem;
   margin: 0 auto;
   padding: 1.5rem;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.account form {
+  margin: 0;
+}
+
+.btn {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border: 1px solid #8888;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn.primary {
+  border-color: #1f5fbf;
+  background: #1f5fbf;
+  color: #fff;
+}
+
+.login {
+  max-width: 24rem;
+  margin: 4rem auto;
+  text-align: center;
 }

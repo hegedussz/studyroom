@@ -77,6 +77,9 @@ cargo run            # http://localhost:8080, healthcheck: /healthz
 cargo test           # a #[sqlx::test] tesztek a DATABASE_URL-t használják
 ```
 
+Új vagy módosított `sqlx::query!` után a `.sqlx/` mappát is frissíteni kell:
+`cargo sqlx prepare -- --all-targets`.
+
 A migrációk (`migrations/*.sql`) induláskor automatikusan lefutnak. Új modul
 route-jai a modul saját `routes()` függvényével kerülnek be a `web::app`
 routerbe.
@@ -87,7 +90,12 @@ routerbe.
 docker compose up --build
 # Alkalmazás:  http://localhost:8080  (healthcheck: /healthz)
 # Mailpit:     http://localhost:8025
+# Keycloak:    http://localhost:8081  (admin / admin)
 ```
 
-Csak az adatbázis a helyi `cargo run`-hoz: `docker compose up -d db`.
-A Keycloak a belépéssel (#9) kerül be a compose-ba.
+Az eduID-t fejlesztéskor egy mock realm helyettesíti. Tesztfelhasználók:
+`anna` / `anna` (hallgató, Neptun-kóddal) és `bela` / `bela` (Neptun-kód nélkül).
+A realm csak az első induláskor importálódik; a `deploy/keycloak/` módosítása után
+`docker compose rm -sf keycloak && docker volume rm studyroom_keycloakdata` kell.
+
+Csak a háttérszolgáltatások a helyi `cargo run`-hoz: `docker compose up -d db keycloak`.

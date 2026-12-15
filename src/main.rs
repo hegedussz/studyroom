@@ -1,5 +1,12 @@
+use std::sync::Arc;
+
 use anyhow::Context;
-use studyroom::{AppState, config::Config, db};
+use studyroom::{
+    AppState,
+    auth::{self, Oidc},
+    config::Config,
+    db,
+};
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
@@ -25,7 +32,11 @@ async fn serve() -> anyhow::Result<()> {
     let pool = db::connect(&config.database_url).await?;
     db::migrate(&pool).await?;
 
-    let app = studyroom::app(AppState { db: pool });
+    let app = studyroom::app(AppState {
+        db: pool.clone(),
+        oidc: Arc::new(Oidc::new(config.oidc)?),
+    });
+    tokio::spawn(auth::session::delete_expired(pool));
 
     let listener = TcpListener::bind(config.bind_addr)
         .await

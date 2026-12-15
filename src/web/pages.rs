@@ -6,7 +6,7 @@ use axum::{
 };
 
 use super::AppResult;
-use crate::AppState;
+use crate::{AppState, auth::User};
 
 pub fn routes() -> Router<AppState> {
     Router::new().route("/", get(index))
@@ -19,8 +19,10 @@ pub fn render<T: Template>(tpl: &T) -> AppResult<Html<String>> {
 
 #[derive(Template)]
 #[template(path = "index.html")]
-struct IndexTemplate;
+struct IndexTemplate {
+    user: Option<User>,
+}
 
-async fn index() -> AppResult<impl IntoResponse> {
-    render(&IndexTemplate)
+async fn index(user: Option<User>) -> AppResult<impl IntoResponse> {
+    render(&IndexTemplate { user })
 }

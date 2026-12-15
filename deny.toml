@@ -1,0 +1,7 @@
+[advisories]
+ignore = [
+    # Marvin-támadás az rsa crate privát kulcsos műveletei ellen. Az rsa 0.10 javítja,
+    # de az openidconnect 4.1 még a 0.9-et igényli; frissítésekor ez a kivétel törlendő.
+    # Az openidconnect csak az id_token aláírásának ellenőrzésére, nyilvános kulccsal használja.
+    { id = "RUSTSEC-2023-0071", reason = "csak nyilvános kulcsos művelet, nem érintett" },
+]

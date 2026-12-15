@@ -313,6 +313,11 @@ erDiagram
         timestamptz created_at
         timestamptz cancelled_at
     }
+    sessions {
+        text id PK
+        bytea data
+        timestamptz expiry_date
+    }
     email_jobs {
         uuid id PK
         uuid user_id FK
@@ -374,7 +379,7 @@ sequenceDiagram
     K-->>U: 302 → /auth/callback?code=...
     U->>A: GET /auth/callback
     A->>K: token csere (code + verifier)
-    K-->>A: id_token (sub, email, name, idp, [neptun, affiliation])
+    K-->>A: id_token (sub, email, name, idp, [neptun])
     A->>D: UPSERT users (provider, external_subject)
     alt profil hiányos (pl. Google)
         A-->>U: 302 → /profile/complete
@@ -486,12 +491,12 @@ flowchart LR
 
 | Terület | Megoldás |
 | --- | --- |
-| Konfiguráció | 12-factor: környezeti változók (`DATABASE_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID/SECRET`, `SMTP_URL`, `BASE_URL`); `.env.example` a repóban |
+| Konfiguráció | 12-factor: környezeti változók (`DATABASE_URL`, `OIDC_ISSUER`, `OIDC_INTERNAL_URL`, `OIDC_CLIENT_ID/SECRET`, `SMTP_URL`, `BASE_URL`); `.env.example` a repóban |
 | Hibakezelés | `thiserror` domainhibák → `IntoResponse` leképezés; felhasználóbarát hibaoldalak |
 | Naplózás | `tracing` + `tracing-subscriber` (JSON), kérésenkénti request-id |
 | Migrációk | `sqlx migrate`, induláskor automatikusan lefut |
 | Időkezelés | `time` crate, DB-ben `timestamptz` (UTC), megjelenítés Europe/Budapest zónában |
-| Biztonság | CSRF-token, szigorú CSP, `SameSite=Lax` süti, admin végpontok szerepkör-ellenőrzéssel, rate limit a `/reservations` végponton (`tower-governor`) |
+| Biztonság | CSRF-védelem a `Sec-Fetch-Site`/`Origin` fejléc alapján (`tower-http`), szigorú CSP, `SameSite=Lax` süti, admin végpontok szerepkör-ellenőrzéssel, rate limit a `/reservations` végponton (`tower-governor`) |
 | Tesztelés | Egységtesztek (policy, allocator); integrációs tesztek valódi PostgreSQL-lel (`sqlx::test`, CI service container); E2E füstteszt `docker compose` ellen |
 
 ## 2.10 HTTP végpontok (vázlat)

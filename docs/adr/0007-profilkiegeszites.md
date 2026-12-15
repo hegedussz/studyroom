@@ -5,8 +5,8 @@
 
 ## Kontextus és probléma
 
-eduID-s belépésnél az IdP megadja a nevet, az e-mail-címet, a hallgatói
-státuszt és jellemzően az azonosítót is. Google-belépésnél csak a név és az
+eduID-s belépésnél az IdP megadja a nevet, az e-mail-címet és a
+Neptun-kódot (`cn`) is. Google-belépésnél csak a név és az
 e-mail ismert; a hallgatói azonosító (Neptun-kód) és a kar hiányzik. Ezek
 nélkül nem tudjuk, hogy hallgatóról van-e szó, és a statisztika sem
 készíthető el.

@@ -1,12 +1,13 @@
+mod common;
+
 use axum::{body::Body, http::Request};
 use http_body_util::BodyExt;
 use sqlx::PgPool;
-use studyroom::AppState;
 use tower::ServiceExt;
 
 #[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
 async fn healthz_ok_when_db_is_up(db: PgPool) {
-    let app = studyroom::app(AppState { db });
+    let app = common::app(db);
 
     let res = app
         .oneshot(Request::get("/healthz").body(Body::empty()).unwrap())
@@ -20,7 +21,7 @@ async fn healthz_ok_when_db_is_up(db: PgPool) {
 
 #[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
 async fn index_renders(db: PgPool) {
-    let app = studyroom::app(AppState { db });
+    let app = common::app(db);
 
     let res = app
         .oneshot(Request::get("/").body(Body::empty()).unwrap())

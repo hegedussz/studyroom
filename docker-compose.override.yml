@@ -8,8 +8,28 @@ services:
     ports:
       - "${DB_PORT:-5432}:5432"
 
+  # Fejlesztői mód, beágyazott adatbázissal. Az eduID-t egy második realm
+  # (mock-eduid) helyettesíti, belépés: anna / anna vagy bela / bela.
+  keycloak:
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      EDUID_IDP_ENTITY_ID: ${KEYCLOAK_URL:-http://localhost:8081}/realms/mock-eduid
+      EDUID_SSO_URL: ${KEYCLOAK_URL:-http://localhost:8081}/realms/mock-eduid/protocol/saml
+      EDUID_SLO_URL: ${KEYCLOAK_URL:-http://localhost:8081}/realms/mock-eduid/protocol/saml
+      EDUID_METADATA_URL: http://localhost:8080/realms/mock-eduid/protocol/saml/descriptor
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"
+    volumes:
+      - ./deploy/keycloak/dev/mock-eduid-realm.json:/opt/keycloak/data/import/mock-eduid-realm.json:ro
+      - keycloakdata:/opt/keycloak/data
+
   mailpit:
     image: axllent/mailpit:latest
     ports:
       - "${MAILPIT_UI_PORT:-8025}:8025"
       - "${MAILPIT_SMTP_PORT:-1025}:1025"
+
+volumes:
+  keycloakdata:
