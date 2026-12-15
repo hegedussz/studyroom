@@ -52,6 +52,16 @@ kitételt; a workflow a Keycloakban is beállítja:
 (az utolsó nem kötelező). Amíg az `EDUID_SSO_URL` üres, az eduID-belépés ki van
 kapcsolva.
 
+### Google
+
+1. A Google Cloud Console-ban hozz létre egy „Web application” típusú OAuth
+   klienst ezzel a visszatérési címmel:
+   `https://<domain>/kc/realms/studyroom/broker/google/endpoint`
+2. A `production` környezetbe a `GOOGLE_CLIENT_ID` **változóként**, a
+   `GOOGLE_CLIENT_SECRET` **titokként** kerüljön, majd indíts kitételt.
+
+A kezdőlapon csak a beállított belépési módok gombja jelenik meg.
+
 ## 4.3 Kitétel és visszaállás
 
 **Actions → Deploy → Run workflow**, majd a jóváhagyás. Parancssorból:

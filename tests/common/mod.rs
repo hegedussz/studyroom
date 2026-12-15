@@ -17,20 +17,28 @@ use openidconnect::{
 use rsa::{RsaPrivateKey, pkcs1::EncodeRsaPrivateKey, pkcs8::LineEnding};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use studyroom::{AppState, auth::Oidc, config::OidcConfig};
+use studyroom::{
+    AppState,
+    auth::{Oidc, Provider},
+    config::OidcConfig,
+};
 use tower::ServiceExt;
 
 pub const CLIENT_ID: &str = "studyroom-app";
 
-pub fn state(db: PgPool, issuer: &str) -> AppState {
-    let oidc = Oidc::new(OidcConfig {
+pub fn oidc_config(issuer: &str) -> OidcConfig {
+    OidcConfig {
         base_url: "http://localhost:8080".parse().unwrap(),
         issuer: issuer.into(),
         internal_url: issuer.into(),
         client_id: CLIENT_ID.into(),
         client_secret: "test".into(),
-    })
-    .unwrap();
+        providers: vec![Provider::Eduid, Provider::Google],
+    }
+}
+
+pub fn state(db: PgPool, issuer: &str) -> AppState {
+    let oidc = Oidc::new(oidc_config(issuer)).unwrap();
     AppState {
         db,
         oidc: Arc::new(oidc),

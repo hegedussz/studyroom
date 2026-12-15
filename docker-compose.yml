@@ -16,6 +16,8 @@ services:
       OIDC_INTERNAL_URL: http://keycloak:8080/realms/studyroom
       OIDC_CLIENT_ID: studyroom-app
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-studyroom-dev-secret}
+      # A bekapcsolt belépési módok: eduid, google
+      LOGIN_PROVIDERS: ${LOGIN_PROVIDERS-eduid}
       # Alapértelmezés: a fejlesztői Mailpit
       SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
       MAIL_FROM: ${MAIL_FROM:-StudyRoom <noreply@studyroom.example>}
@@ -59,6 +61,9 @@ services:
       EDUID_SSO_URL: ${EDUID_SSO_URL:-}
       EDUID_SLO_URL: ${EDUID_SLO_URL:-}
       EDUID_METADATA_URL: ${EDUID_METADATA_URL:-}
+      # A sync-idps.sh használja
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     volumes:
       - ./deploy/keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
     healthcheck:

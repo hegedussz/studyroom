@@ -95,6 +95,11 @@ impl Oidc {
         self.config.base_url.scheme() == "https"
     }
 
+    /// A bekapcsolt belépési módok.
+    pub fn providers(&self) -> &[Provider] {
+        &self.config.providers
+    }
+
     fn url(&self, path: &str) -> anyhow::Result<Url> {
         Ok(self.config.base_url.join(path)?)
     }
