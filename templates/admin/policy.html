@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Foglalási szabályok – StudyRoom{% endblock %}
+{% block account %}{% include "_account.html" %}{% endblock %}
+
+{% block content %}
+<h1>Foglalási szabályok</h1>
+{% let tab = "policy" %}{% include "admin/_nav.html" %}
+{% if error %}<p class="alert" role="alert">Egy érték hiányzik, vagy kívül esik a megengedett tartományon.</p>{% endif %}
+<form class="form" method="post">
+  <div><label for="max_minutes">Egy foglalás leghosszabb időtartama</label>
+    <select id="max_minutes" name="max_minutes">{% for (value, label) in lengths %}<option value="{{ value }}" {% if *value == form.max_minutes %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div><label for="max_days_ahead">Hány nappal előre lehet foglalni (1–90)</label>
+    <input id="max_days_ahead" type="number" name="max_days_ahead" min="1" max="90" value="{{ form.max_days_ahead }}" required></div>
+  <div><label for="max_active">Aktív foglalások száma személyenként (1–50)</label>
+    <input id="max_active" type="number" name="max_active" min="1" max="50" value="{{ form.max_active }}" required></div>
+  <p class="hint">A módosítás azonnal érvényes az új foglalásokra; a meglévőket nem érinti.</p>
+  <button class="btn primary">Mentés</button>
+</form>
+{% endblock %}

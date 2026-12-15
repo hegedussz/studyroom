@@ -20,7 +20,7 @@ use crate::{
     auth::{User, require_complete_profile},
     notify::{Details, calendar},
     rooms::{self, RoomAvailability, Seat},
-    slot::{Slot, iso, to_local},
+    slot::{Slot, duration_hu, iso, to_local},
     web::{AppError, AppResult, render},
 };
 
@@ -154,7 +154,7 @@ async fn book_page(
     mut q: BookQuery,
     error: Option<String>,
 ) -> AppResult<Html<String>> {
-    let policy = BookingPolicy::default();
+    let policy = BookingPolicy::load(&state.db).await?;
     let now = OffsetDateTime::now_utc();
     let default = policy.default_slot(now);
     let requested = !q.date.is_empty();
@@ -229,15 +229,7 @@ async fn book_page(
             .filter(|s| ("06:00".."22:00").contains(&s.as_str()) || *s == q.start)
             .collect(),
         lengths: (1..=policy.max_minutes / grid)
-            .map(|i| {
-                let m = i * grid;
-                let label = match (m / 60, m % 60) {
-                    (0, m) => format!("{m} perc"),
-                    (h, 0) => format!("{h} óra"),
-                    (h, m) => format!("{h} óra {m} perc"),
-                };
-                (m.to_string(), label)
-            })
+            .map(|i| ((i * grid).to_string(), duration_hu(i * grid)))
             .collect(),
         policy,
         buildings,
@@ -268,7 +260,7 @@ async fn create(
     ) else {
         return Err(AppError::BadRequest("Hiányos foglalási adatok.".into()));
     };
-    let policy = BookingPolicy::default();
+    let policy = BookingPolicy::load(&state.db).await?;
     let now = OffsetDateTime::now_utc();
     let err = match reserve(&state.db, &policy, user.id, seat, &slot, now).await {
         Ok(id) => {

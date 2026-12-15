@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO closures (room_id, seat_id, period, reason)\n         VALUES ($1, $2, tstzrange($3, $4), $5)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d3cfd16b5980ba7bfd137ecf924b8555a1883d92c53814c942d6829bf91ff855"
+}

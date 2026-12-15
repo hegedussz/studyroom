@@ -18,6 +18,8 @@ pub enum BookingError {
     SeatNotFound,
     #[error("A terem ebben az időszakban nincs nyitva.")]
     RoomClosed,
+    #[error("Ezt a helyet erre az időszakra lezárták. Válassz másikat!")]
+    Closed,
     #[error("Ezt a helyet épp most foglalták le. Válassz másikat!")]
     SeatTaken,
     #[error("Ebben az időszakban már van foglalásod.")]
@@ -57,11 +59,31 @@ pub async fn reserve(
     if !room.open {
         return Err(BookingError::RoomClosed);
     }
+
+    let mut tx = db.begin().await?;
+    // Egyszerre érkező lezárás (`closure::close`) ellen; a felhasználó sora előtt
+    // kell zárolni, különben a két művelet holtpontba kerülhetne.
+    sqlx::query!("SELECT id FROM rooms WHERE id = $1 FOR SHARE", room.room.id)
+        .fetch_one(&mut *tx)
+        .await?;
+    let closed = sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+               SELECT 1 FROM closures
+               WHERE room_id = $1 AND (seat_id IS NULL OR seat_id = $2)
+                 AND period && tstzrange($3, $4)) AS "closed!""#,
+        room.room.id,
+        seat_id,
+        period.start,
+        period.end
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if closed {
+        return Err(BookingError::Closed);
+    }
     if !seat.free {
         return Err(BookingError::SeatTaken);
     }
-
-    let mut tx = db.begin().await?;
     // A felhasználó sorának zárolása nélkül párhuzamos kérésekkel túlléphető lenne a BR-4.
     sqlx::query!("SELECT id FROM users WHERE id = $1 FOR UPDATE", user_id)
         .fetch_one(&mut *tx)

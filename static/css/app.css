@@ -63,6 +63,7 @@ main {
 
 .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   max-width: 28rem;
 }
@@ -298,7 +299,8 @@ a.seat:focus {
 
 .tabs {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
   margin-bottom: 1rem;
 }
 
@@ -363,6 +365,7 @@ td form {
 }
 
 .form fieldset {
+  min-width: 0;
   border: 1px solid #8884;
   border-radius: 0.5rem;
 }
@@ -380,10 +383,20 @@ td form {
 
 .hours {
   display: grid;
-  grid-template-columns: 6rem 1fr 1fr;
+  grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.5rem;
   align-items: center;
   margin: 0.35rem 0;
+}
+
+@media (max-width: 30rem) {
+  .hours {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .hours span {
+    grid-column: 1 / -1;
+  }
 }
 
 .pair {
@@ -406,4 +419,73 @@ ul.alert {
 
 #seat-marker {
   pointer-events: none;
+}
+
+/* Hőtérkép: egyetlen kék skála; sötét módban a nulla közeli érték a sötét. */
+.heatmap {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.heatmap caption {
+  text-align: left;
+}
+
+.heatmap th,
+.heatmap td {
+  min-width: 1.75rem;
+  padding: 0.4rem 0.25rem;
+  border: 0;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.heatmap th[scope="row"] {
+  padding-right: 0.5rem;
+  text-align: left;
+}
+
+.heatmap tbody td:hover {
+  outline: 2px solid currentColor;
+}
+
+.l0 {
+  background: light-dark(#f0f3f6, #22262c);
+}
+
+.l1 {
+  background: light-dark(#cce3fd, #0e3d7e);
+}
+
+.l2 {
+  background: light-dark(#9dc8f7, #1757ac);
+}
+
+.l3 {
+  background: light-dark(#519ced, #2370cd);
+}
+
+.l4 {
+  background: light-dark(#1b64be, #6aabf1);
+  color: light-dark(#fff, #111);
+}
+
+.l5 {
+  background: light-dark(#0e3d7e, #b6d5f8);
+  color: light-dark(#fff, #111);
+}
+
+.scale {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.scale span {
+  width: 1.5rem;
+  height: 0.75rem;
+  border-radius: 3px;
 }

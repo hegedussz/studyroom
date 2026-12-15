@@ -1,3 +1,6 @@
 <nav class="tabs" aria-label="Adminisztráció">
   <a href="/admin/rooms" {% if tab == "rooms" %}aria-current="page"{% endif %}>Termek</a>
+  <a href="/admin/closures" {% if tab == "closures" %}aria-current="page"{% endif %}>Lezárások</a>
+  <a href="/admin/policy" {% if tab == "policy" %}aria-current="page"{% endif %}>Szabályok</a>
+  <a href="/admin/stats" {% if tab == "stats" %}aria-current="page"{% endif %}>Statisztika</a>
 </nav>

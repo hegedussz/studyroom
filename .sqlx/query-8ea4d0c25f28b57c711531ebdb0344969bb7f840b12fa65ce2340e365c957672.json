@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, kind, attempts, reservation_id AS \"reservation_id!\"\n               FROM email_jobs\n               WHERE sent_at IS NULL AND send_at <= $1 AND attempts < $2\n                 AND reservation_id IS NOT NULL\n               ORDER BY send_at\n               LIMIT 1\n               FOR UPDATE SKIP LOCKED",
+  "query": "SELECT id, kind, attempts, note, reservation_id AS \"reservation_id!\"\n               FROM email_jobs\n               WHERE sent_at IS NULL AND send_at <= $1 AND attempts < $2\n                 AND reservation_id IS NOT NULL\n               ORDER BY send_at\n               LIMIT 1\n               FOR UPDATE SKIP LOCKED",
   "describe": {
     "columns": [
       {
@@ -38,6 +38,17 @@
       },
       {
         "ordinal": 3,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "email_jobs",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "reservation_id!",
         "type_info": "Uuid",
         "origin": {
@@ -58,8 +69,9 @@
       false,
       false,
       false,
+      true,
       true
     ]
   },
-  "hash": "d3b932b0c6070fedd67cd5d360688d32f6c412001a3791d6259ad303249cfa4d"
+  "hash": "8ea4d0c25f28b57c711531ebdb0344969bb7f840b12fa65ce2340e365c957672"
 }

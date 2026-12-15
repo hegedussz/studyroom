@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Statisztika – StudyRoom{% endblock %}
+{% block account %}{% include "_account.html" %}{% endblock %}
+
+{% block content %}
+<h1>Kihasználtság</h1>
+{% let tab = "stats" %}{% include "admin/_nav.html" %}
+{% if let Some(error) = error %}<p class="alert" role="alert">{{ error }} Az alapértelmezett időszakot mutatjuk.</p>{% endif %}
+
+<form class="filters" method="get" action="/admin/stats">
+  <div><label for="from">Első nap</label><input id="from" type="date" name="from" value="{{ from }}" required></div>
+  <div><label for="to">Utolsó nap</label><input id="to" type="date" name="to" value="{{ to }}" required></div>
+  <div><label for="room">Terem</label>
+    <select id="room" name="room"><option value="">Minden terem</option>{% for r in rooms %}{% let id = r.id.to_string() %}<option value="{{ id }}" {% if *room == id %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></div>
+  <button class="btn primary">Mutasd</button>
+</form>
+
+<h2>{{ title }}: {{ self::percent_label(shown.total_percent()) }} foglalt</h2>
+{% if hours.is_empty() %}
+<p>Ebben az időszakban nincs nyitvatartás vagy aktív hely.</p>
+{% else %}
+<div class="scroll"><table class="heatmap">
+  <caption class="hint">A foglalható helyek hány százaléka volt lefoglalva a hét napjai és az órák szerint</caption>
+  <thead><tr><td></td>{% for h in hours %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>
+    {% for day in weekdays %}{% let d = loop.index0 %}
+    <tr><th scope="row">{{ day }}</th>
+      {% for h in hours %}{% match shown.percent(d, h) %}
+      {% when Some with (p) %}<td class="l{{ self::level(p) }}" title="{{ day }} {{ h }}:00–{{ h + 1 }}:00 · {{ p }}% foglalt">{{ p }}</td>
+      {% when None %}<td class="closed" title="{{ day }} {{ h }}:00–{{ h + 1 }}:00 · zárva">–</td>
+      {% endmatch %}{% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+<p class="scale hint">0% <span class="l0"></span><span class="l1"></span><span class="l2"></span><span class="l3"></span><span class="l4"></span><span class="l5"></span> 100% · –: zárva</p>
+{% endif %}
+
+<h2>Termenként</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Terem</th><th>Kihasználtság</th><th>Foglalások</th><th>Lefoglalt hely-órák</th></tr></thead>
+  <tbody>
+    {% for r in rooms %}
+    <tr><td><a href="{{ self.room_url(r.id.to_string().as_str()) }}">{{ r.name }}</a></td>
+      <td>{{ self::percent_label(r.usage.total_percent()) }}</td><td>{{ r.usage.reservations }}</td><td>{{ r.usage.used_hours() }}</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot><tr><th><a href="{{ self.room_url("") }}">Összesen</a></th>
+    <td>{{ self::percent_label(total.total_percent()) }}</td><td>{{ total.reservations }}</td><td>{{ total.used_hours() }}</td></tr></tfoot>
+</table></div>
+<p class="hint">A lemondott foglalások nem számítanak bele. Az arány a jelenlegi nyitvatartással és helyszámmal készül, az ideiglenes lezárásokat nem vonja le; azt nem tudjuk, hogy a foglaló ténylegesen eljött-e.</p>
+{% endblock %}

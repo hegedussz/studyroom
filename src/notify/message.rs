@@ -123,6 +123,7 @@ struct HtmlTemplate<'a> {
     intro: &'a str,
     active: bool,
     d: &'a Details,
+    note: Option<&'a str>,
     url: &'a str,
 }
 
@@ -132,12 +133,14 @@ struct TextTemplate<'a> {
     intro: &'a str,
     active: bool,
     d: &'a Details,
+    note: Option<&'a str>,
     url: &'a str,
 }
 
 pub(super) fn build(
     kind: Kind,
     d: &Details,
+    note: Option<&str>,
     from: &Mailbox,
     base_url: &Url,
     now: OffsetDateTime,
@@ -152,6 +155,7 @@ pub(super) fn build(
         intro,
         active,
         d,
+        note,
         url,
     }
     .render()?;
@@ -159,6 +163,7 @@ pub(super) fn build(
         intro,
         active,
         d,
+        note,
         url,
     }
     .render()?;

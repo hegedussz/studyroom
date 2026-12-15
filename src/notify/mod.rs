@@ -56,6 +56,32 @@ pub async fn reservation_cancelled(
     Ok(())
 }
 
+/// Lezáráskor: a függő levelek törlése, és értesítés az indokkal (US-32).
+pub async fn reservations_closed(
+    conn: &mut PgConnection,
+    reservation_ids: &[Uuid],
+    reason: &str,
+    now: OffsetDateTime,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "DELETE FROM email_jobs WHERE reservation_id = ANY($1) AND sent_at IS NULL",
+        reservation_ids
+    )
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query!(
+        "INSERT INTO email_jobs (user_id, reservation_id, kind, send_at, note)
+         SELECT user_id, id, 'closure', $2, $3 FROM reservations
+         WHERE id = ANY($1) AND user_id IS NOT NULL",
+        reservation_ids,
+        now,
+        reason
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
 /// Az emlékeztető-beállítás módosításakor a függő emlékeztetők újraütemezése.
 pub async fn reminder_setting_changed(
     conn: &mut PgConnection,
