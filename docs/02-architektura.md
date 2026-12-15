@@ -263,7 +263,7 @@ erDiagram
 
     users {
         uuid id PK
-        text email UK
+        text email "UK (lower(email))"
         text full_name
         text provider "eduid | google"
         text external_subject "UK(provider, external_subject)"
@@ -283,8 +283,8 @@ erDiagram
         bool active
     }
     opening_hours {
-        uuid room_id FK
-        smallint weekday "1..7"
+        uuid room_id PK,FK
+        smallint weekday PK "1..7"
         time opens
         time closes
     }
@@ -306,7 +306,7 @@ erDiagram
     }
     reservations {
         uuid id PK
-        uuid user_id FK
+        uuid user_id FK "nullable = anonimizált"
         uuid seat_id FK
         tstzrange period
         text status "confirmed | cancelled | completed"
@@ -345,6 +345,11 @@ Ez a [PostgreSQL választásának](adr/0003-postgresql-adatbazis.md) egyik fő o
 a versenyhelyzetet az adatbázis atomikusan kezeli, nem az alkalmazás.
 A `23P01` (exclusion_violation) hibakódot a `BookingService` domainhibára
 (`SeatTaken` / `UserOverlap`) fordítja.
+
+Az időintervallumok félig nyitottak (`[kezdés, vég)`), így az egymást követő
+foglalások nem ütköznek. Fióktörléskor (NFR-4) a lezárt foglalások `user_id`
+mezője `NULL` lesz; aktív foglalást előbb le kell mondani, ezt is kényszer
+garantálja.
 
 ## 2.6 Fő folyamatok
 
