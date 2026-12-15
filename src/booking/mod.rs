@@ -3,6 +3,7 @@
 //! US-12..16 – a szabályok (BR-1..8) a `docs/01-kovetelmenyek.md`-ben.
 
 mod allocator;
+pub mod closure;
 mod policy;
 mod routes;
 mod service;

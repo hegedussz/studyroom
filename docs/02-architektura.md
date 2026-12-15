@@ -328,6 +328,13 @@ erDiagram
         timestamptz sent_at "nullable"
         int attempts
         text last_error
+        text note "nullable, a lezárás indoka"
+    }
+    booking_policy {
+        bool id PK "egyetlen sor"
+        int max_minutes "default 240"
+        int max_days_ahead "default 7"
+        int max_active "default 3"
     }
 ```
 

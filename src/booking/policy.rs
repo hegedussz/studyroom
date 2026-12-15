@@ -1,10 +1,11 @@
 //! Üzleti szabályok (BR-1..4); a nyitvatartást (BR-5) a `rooms` modul ellenőrzi.
 
+use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 
-use crate::slot::{Period, Slot, to_local};
+use crate::slot::{Period, Slot, duration_hu, to_local};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BookingPolicy {
     /// BR-1: időrács percben
     pub grid_minutes: i64,
@@ -28,6 +29,44 @@ impl Default for BookingPolicy {
 }
 
 impl BookingPolicy {
+    /// A beállítható leghosszabb foglalás.
+    pub const LONGEST_MINUTES: i64 = 720;
+
+    /// Az adminisztrátor által beállított szabályok (US-33).
+    pub async fn load(db: &PgPool) -> sqlx::Result<Self> {
+        let row =
+            sqlx::query!("SELECT max_minutes, max_days_ahead, max_active FROM booking_policy")
+                .fetch_one(db)
+                .await?;
+        Ok(Self {
+            max_minutes: row.max_minutes.into(),
+            max_days_ahead: row.max_days_ahead.into(),
+            max_active: row.max_active.into(),
+            ..Self::default()
+        })
+    }
+
+    /// A beállítható értékek; ugyanezt ellenőrzi az adatbázis is.
+    pub fn in_range(&self) -> bool {
+        (self.grid_minutes..=Self::LONGEST_MINUTES).contains(&self.max_minutes)
+            && self.max_minutes % self.grid_minutes == 0
+            && (1..=90).contains(&self.max_days_ahead)
+            && (1..=50).contains(&self.max_active)
+    }
+
+    pub async fn save(&self, db: &PgPool) -> sqlx::Result<()> {
+        sqlx::query!(
+            "UPDATE booking_policy SET max_minutes = $1::bigint::int,
+                 max_days_ahead = $2::bigint::int, max_active = $3::bigint::int",
+            self.max_minutes,
+            self.max_days_ahead,
+            self.max_active
+        )
+        .execute(db)
+        .await?;
+        Ok(())
+    }
+
     /// A sáv önmagában foglalható-e; a hiba szövege a felhasználónak szól.
     pub fn validate(&self, slot: &Slot, now: OffsetDateTime) -> Result<Period, String> {
         let start_minute = i64::from(slot.start.hour()) * 60 + i64::from(slot.start.minute());
@@ -39,8 +78,8 @@ impl BookingPolicy {
         }
         if slot.minutes > self.max_minutes {
             return Err(format!(
-                "Egy foglalás legfeljebb {} órás lehet.",
-                self.max_minutes / 60
+                "Egy foglalás legfeljebb {} lehet.",
+                duration_hu(self.max_minutes)
             ));
         }
         let period = slot
@@ -105,7 +144,7 @@ mod tests {
         for (date, start, minutes, message) in [
             ("2026-12-16", "10:15", "60", "rács"),
             ("2026-12-16", "10:00", "45", "rács"),
-            ("2026-12-16", "10:00", "270", "4 órás"),
+            ("2026-12-16", "10:00", "270", "4 óra"),
             ("2026-12-16", "23:00", "120", "egy napon belül"),
             ("2026-12-15", "15:00", "60", "elmúlt"),
             ("2026-12-23", "08:00", "60", "7 nappal"),

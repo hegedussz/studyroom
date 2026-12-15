@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT max_minutes, max_days_ahead, max_active FROM booking_policy",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "max_minutes",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "booking_policy",
+            "name": "max_minutes"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "max_days_ahead",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "booking_policy",
+            "name": "max_days_ahead"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "max_active",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "booking_policy",
+            "name": "max_active"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5ae50c50f7ae5503433f7a2d28d5c43a8c7e8c81061fbff9e9725525173a46e6"
+}

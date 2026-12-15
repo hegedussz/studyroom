@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE reservations v SET status = 'cancelled', cancelled_at = $5\n         FROM seats s\n         WHERE s.id = v.seat_id AND s.room_id = $1 AND ($2::uuid IS NULL OR s.id = $2)\n           AND v.status = 'confirmed' AND v.period && tstzrange($3, $4)\n           AND upper(v.period) > $5\n         RETURNING v.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "reservations",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "90f844a5195184b1718d98558c9d1a83653e9b5ef205eb5e618344c48cc61a5c"
+}

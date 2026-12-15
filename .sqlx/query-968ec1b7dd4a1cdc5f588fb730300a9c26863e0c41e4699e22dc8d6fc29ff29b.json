@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM email_jobs WHERE reservation_id = ANY($1) AND sent_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "968ec1b7dd4a1cdc5f588fb730300a9c26863e0c41e4699e22dc8d6fc29ff29b"
+}

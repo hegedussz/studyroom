@@ -4,7 +4,19 @@ mod common;
 
 use axum::http::StatusCode;
 use common::{Browser, browser, location, text};
+use lettre::transport::stub::AsyncStubTransport;
 use sqlx::{PgPool, types::Uuid};
+use studyroom::{
+    booking::{
+        BookingError, BookingPolicy,
+        closure::{Closed, Target, close},
+        reserve,
+    },
+    notify::{Mailer, process_due},
+    rooms::seed_demo,
+    slot::{Slot, iso, to_local},
+};
+use time::{Duration, OffsetDateTime};
 
 async fn admin(db: &PgPool) -> Browser {
     let browser = browser(db, "admin", "ADM001").await;
@@ -49,7 +61,13 @@ async fn create_room(admin: &mut Browser) -> String {
 async fn only_admins_have_access(db: PgPool) {
     let mut guest = Browser::new(common::app(db.clone()));
     let mut student = browser(&db, "anna", "ABC123").await;
-    for uri in ["/admin", "/admin/rooms", "/admin/rooms/new"] {
+    for uri in [
+        "/admin",
+        "/admin/rooms",
+        "/admin/rooms/new",
+        "/admin/closures",
+        "/admin/policy",
+    ] {
         assert_eq!(location(&guest.get(uri).await), "/");
         assert_eq!(
             student.get(uri).await.status(),
@@ -206,4 +224,219 @@ async fn seats_are_placed_moved_and_deleted(db: PgPool) {
         .unwrap();
     assert_eq!(admin.post(&delete, &[]).await.status(), 303);
     assert_eq!(admin.post(&delete, &[]).await.status(), 404);
+}
+
+fn tomorrow() -> String {
+    iso(to_local(OffsetDateTime::now_utc()).date() + Duration::days(1))
+}
+
+async fn seat(db: &PgPool, label: &str) -> Uuid {
+    sqlx::query_scalar("SELECT id FROM seats WHERE label = $1")
+        .bind(label)
+        .fetch_one(db)
+        .await
+        .unwrap()
+}
+
+async fn count(db: &PgPool, sql: &'static str) -> i64 {
+    sqlx::query_scalar(sql).fetch_one(db).await.unwrap()
+}
+
+const CONFIRMED: &str = "SELECT count(*) FROM reservations WHERE status = 'confirmed'";
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn closure_cancels_after_confirmation_and_notifies(db: PgPool) {
+    seed_demo(&db).await.unwrap();
+    let mut admin = admin(&db).await;
+    let mut anna = browser(&db, "anna", "ABC123").await;
+    let date = tomorrow();
+    let book = |seat: Uuid, start: &'static str| {
+        [
+            ("date", date.clone()),
+            ("start", start.to_owned()),
+            ("minutes", "60".to_owned()),
+            ("seat", seat.to_string()),
+        ]
+    };
+    for (label, start) in [("A1", "10:00"), ("A2", "12:00"), ("A1", "14:00")] {
+        let form = book(seat(&db, label).await, start);
+        let form: Vec<_> = form.iter().map(|(n, v)| (*n, v.as_str())).collect();
+        assert_eq!(anna.post("/reservations", &form).await.status(), 303);
+    }
+
+    let room: Uuid = sqlx::query_scalar("SELECT room_id FROM seats WHERE label = 'A1'")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    let (target, from, to) = (
+        format!("room-{room}"),
+        format!("{date}T10:30"),
+        format!("{date}T14:00"), // a 14:00-s foglalást már nem érinti
+    );
+    let form = [
+        ("target", target.as_str()),
+        ("from", &from),
+        ("to", &to),
+        ("reason", "Takarítás <3"),
+    ];
+    for (field, value) in [
+        ("target", ""),
+        ("from", ""),
+        ("to", from.as_str()),
+        ("reason", " "),
+    ] {
+        let res = admin
+            .post("/admin/closures", &with(&form, &[(field, value)]))
+            .await;
+        assert_eq!(res.status(), 422, "{field}");
+    }
+
+    // Jóváhagyás nélkül, vagy ha közben változott a szám, nem történik semmi.
+    for changes in [vec![], vec![("confirm", "1")]] {
+        let res = admin.post("/admin/closures", &with(&form, &changes)).await;
+        assert_eq!(res.status(), 409);
+        assert!(text(res).await.contains("2 foglalást töröl"));
+    }
+    assert_eq!(count(&db, CONFIRMED).await, 3);
+    assert_eq!(count(&db, "SELECT count(*) FROM closures").await, 0);
+
+    let res = admin
+        .post("/admin/closures", &with(&form, &[("confirm", "2")]))
+        .await;
+    assert_eq!(res.status(), 303, "{}", text(res).await);
+    assert_eq!(count(&db, CONFIRMED).await, 1);
+    let mailer = Mailer {
+        transport: AsyncStubTransport::new_ok(),
+        from: "noreply@example.hu".parse().unwrap(),
+        base_url: "https://studyroom.example".parse().unwrap(),
+    };
+    process_due(&db, &mailer, OffsetDateTime::now_utc())
+        .await
+        .unwrap();
+    assert_eq!(
+        count(&db, "SELECT count(*) FROM email_jobs WHERE kind = 'closure' AND sent_at IS NOT NULL AND note = 'Takarítás <3'").await,
+        2
+    );
+    // A megmaradt foglalás emlékeztetője él, a törölteké nem.
+    assert_eq!(
+        count(
+            &db,
+            "SELECT count(*) FROM email_jobs WHERE kind = 'reminder'"
+        )
+        .await,
+        1
+    );
+    assert_eq!(mailer.transport.messages().await.len(), 3);
+
+    // A lezárt helyre nem lehet foglalni, feloldás után igen.
+    let again = book(seat(&db, "A3").await, "11:00");
+    let again: Vec<_> = again.iter().map(|(n, v)| (*n, v.as_str())).collect();
+    let res = anna.post("/reservations", &again).await;
+    assert_eq!(res.status(), 409);
+    assert!(text(res).await.contains("lezárták"));
+    let page = admin.get_text("/admin/closures").await;
+    assert!(page.contains("Takarítás") && page.contains("10:30–14:00"));
+    let id: Uuid = sqlx::query_scalar("SELECT id FROM closures")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    let delete = format!("/admin/closures/{id}/delete");
+    assert_eq!(admin.post(&delete, &[]).await.status(), 303);
+    assert_eq!(admin.post(&delete, &[]).await.status(), 404);
+    assert_eq!(anna.post("/reservations", &again).await.status(), 303);
+}
+
+/// Bármelyik ér oda előbb, lezárt időszakban nem maradhat érvényes foglalás.
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn closure_and_booking_at_the_same_time(db: PgPool) {
+    seed_demo(&db).await.unwrap();
+    let user: Uuid = sqlx::query_scalar(
+        "INSERT INTO users (email, full_name, provider, external_subject)
+         VALUES ('a@example.com', 'A', 'google', 'a') RETURNING id",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    let a1 = seat(&db, "A1").await;
+    let now = OffsetDateTime::now_utc();
+    let slot = Slot::parse(&tomorrow(), "10:00", "60").unwrap();
+    let period = slot.period().unwrap();
+    for round in 0..15 {
+        let booking = tokio::spawn({
+            let db = db.clone();
+            async move { reserve(&db, &BookingPolicy::default(), user, a1, &slot, now).await }
+        });
+        let closing = async {
+            let mut confirmed = 0;
+            loop {
+                match close(&db, Target::Seat(a1), period, "teszt", confirmed, now)
+                    .await
+                    .unwrap()
+                {
+                    Closed::Unconfirmed(n) => confirmed = n,
+                    closed => break closed,
+                }
+            }
+        };
+        let (booked, closed) = tokio::join!(booking, closing);
+        let cancelled = match booked.unwrap() {
+            Ok(_) => 1,
+            Err(BookingError::Closed) => 0,
+            Err(err) => panic!("{round}: {err:?}"),
+        };
+        assert_eq!(closed, Closed::Done(cancelled), "{round}");
+        assert_eq!(count(&db, CONFIRMED).await, 0, "{round}");
+        sqlx::query("DELETE FROM closures")
+            .execute(&db)
+            .await
+            .unwrap();
+    }
+}
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn policy_changes_apply_to_new_bookings(db: PgPool) {
+    seed_demo(&db).await.unwrap();
+    assert_eq!(
+        BookingPolicy::load(&db).await.unwrap(),
+        BookingPolicy::default()
+    );
+    let mut admin = admin(&db).await;
+    let form = [
+        ("max_minutes", "90"),
+        ("max_days_ahead", "2"),
+        ("max_active", "1"),
+    ];
+    for (field, value) in [
+        ("max_minutes", "100"),
+        ("max_minutes", "750"),
+        ("max_days_ahead", "0"),
+        ("max_active", "51"),
+        ("max_active", "sok"),
+    ] {
+        let res = admin
+            .post("/admin/policy", &with(&form, &[(field, value)]))
+            .await;
+        assert_eq!(res.status(), 422, "{field}={value}");
+    }
+    assert_eq!(admin.post("/admin/policy", &form).await.status(), 303);
+
+    let (a1, date) = (seat(&db, "A1").await.to_string(), tomorrow());
+    let mut anna = browser(&db, "anna", "ABC123").await;
+    let booking = [
+        ("date", date.as_str()),
+        ("start", "10:00"),
+        ("minutes", "90"),
+        ("seat", &a1),
+    ];
+    let res = anna
+        .post("/reservations", &with(&booking, &[("minutes", "120")]))
+        .await;
+    assert_eq!(res.status(), 422);
+    assert!(text(res).await.contains("legfeljebb 1 óra 30 perc"));
+    assert_eq!(anna.post("/reservations", &booking).await.status(), 303);
+    let res = anna
+        .post("/reservations", &with(&booking, &[("start", "14:00")]))
+        .await;
+    assert_eq!(res.status(), 409);
+    assert!(anna.get_text("/book").await.contains("Max. 2 nappal előre"));
 }

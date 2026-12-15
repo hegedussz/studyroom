@@ -107,6 +107,21 @@ pub fn iso(date: Date) -> String {
     )
 }
 
+/// ÉÉÉÉ-HH-NNTÓÓ:PP helyi idő, ahogy a `datetime-local` mező küldi.
+pub fn parse_local(at: &str) -> Option<OffsetDateTime> {
+    let (date, time) = at.split_once('T')?;
+    let date = Date::parse(date, format_description!("[year]-[month]-[day]")).ok()?;
+    to_utc(date, parse_hm(time)?)
+}
+
+pub fn duration_hu(minutes: i64) -> String {
+    match (minutes / 60, minutes % 60) {
+        (0, m) => format!("{m} perc"),
+        (h, 0) => format!("{h} óra"),
+        (h, m) => format!("{h} óra {m} perc"),
+    }
+}
+
 /// ÓÓ:PP
 pub fn parse_hm(time: &str) -> Option<Time> {
     Time::parse(time, format_description!("[hour]:[minute]")).ok()

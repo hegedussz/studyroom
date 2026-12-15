@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Lezárások – StudyRoom{% endblock %}
+{% block account %}{% include "_account.html" %}{% endblock %}
+
+{% block content %}
+<h1>Lezárások</h1>
+{% let tab = "closures" %}{% include "admin/_nav.html" %}
+{% if let Some(error) = error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+{% if let Some(n) = affected %}<p class="alert" role="alert">
+  {% if *n == 0 %}Időközben megváltozott a helyzet: a lezárás már egyetlen foglalást sem érint. Még nem mentettük el.
+  {% else %}<b>Ez a lezárás {{ n }} foglalást töröl.</b> Az érintettek e-mailt kapnak az indokkal, és a törlés nem vonható vissza. Még nem mentettük el.{% endif %}</p>{% endif %}
+
+<form class="form" method="post" action="/admin/closures">
+  <div><label for="target">Terem vagy hely</label>
+    <select id="target" name="target" required>
+      <option value="">– válassz –</option>
+      {% for (r, seats) in rooms %}<optgroup label="{{ r.name }}">
+        {% let value = format!("room-{}", r.id) %}<option value="{{ value }}" {% if form.target == value.as_str() %}selected{% endif %}>{{ r.name }} – egész terem</option>
+        {% for s in seats %}{% let value = format!("seat-{}", s.id) %}<option value="{{ value }}" {% if form.target == value.as_str() %}selected{% endif %}>{{ r.name }} – {{ s.label }}</option>
+        {% endfor %}
+      </optgroup>{% endfor %}
+    </select></div>
+  <div><label for="from">Kezdete</label>
+    <input id="from" type="datetime-local" name="from" value="{{ form.from }}" required></div>
+  <div><label for="to">Vége</label>
+    <input id="to" type="datetime-local" name="to" value="{{ form.to }}" required></div>
+  <div><label for="reason">Indok (az érintettek is megkapják)</label>
+    <input id="reason" name="reason" maxlength="200" value="{{ form.reason }}" required></div>
+  {% if let Some(n) = affected %}<input type="hidden" name="confirm" value="{{ n }}">{% endif %}
+  <button class="btn primary">{% if let Some(n) = affected %}{% if *n > 0 %}Lezárás és {{ n }} foglalás törlése{% else %}Lezárás{% endif %}{% else %}Lezárás{% endif %}</button>
+  {% if affected.is_some() %}<a class="btn" href="/admin/closures">Mégse</a>{% endif %}
+</form>
+
+<h2>Érvényes és jövőbeli lezárások</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Mit</th><th>Mikor</th><th>Indok</th><th></th></tr></thead>
+  <tbody>
+    {% for c in closures %}
+    <tr>
+      <td>{{ c.room }}{% if let Some(seat) = c.seat %}, {{ seat }}{% endif %}</td>
+      <td>{{ c.when() }}</td>
+      <td>{{ c.reason }}</td>
+      <td><form method="post" action="/admin/closures/{{ c.id }}/delete"><button class="btn">Feloldás</button></form></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4">Nincs lezárás.</td></tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

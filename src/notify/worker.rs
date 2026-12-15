@@ -68,7 +68,7 @@ where
     loop {
         let mut tx = db.begin().await?;
         let Some(job) = sqlx::query!(
-            r#"SELECT id, kind, attempts, reservation_id AS "reservation_id!"
+            r#"SELECT id, kind, attempts, note, reservation_id AS "reservation_id!"
                FROM email_jobs
                WHERE sent_at IS NULL AND send_at <= $1 AND attempts < $2
                  AND reservation_id IS NOT NULL
@@ -94,7 +94,7 @@ where
             continue;
         };
 
-        match deliver(mailer, kind, &details, now).await {
+        match deliver(mailer, kind, &details, job.note.as_deref(), now).await {
             Ok(()) => {
                 sent += 1;
                 sqlx::query!(
@@ -128,13 +128,14 @@ async fn deliver<T>(
     mailer: &Mailer<T>,
     kind: Kind,
     details: &Details,
+    note: Option<&str>,
     now: OffsetDateTime,
 ) -> anyhow::Result<()>
 where
     T: AsyncTransport + Sync,
     T::Error: std::error::Error + Send + Sync + 'static,
 {
-    let message = build(kind, details, &mailer.from, &mailer.base_url, now)?;
+    let message = build(kind, details, note, &mailer.from, &mailer.base_url, now)?;
     mailer.transport.send(message).await?;
     Ok(())
 }

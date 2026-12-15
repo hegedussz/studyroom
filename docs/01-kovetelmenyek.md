@@ -92,6 +92,8 @@ A történetek GitHub issue-ként kerülnek a backlogba (lásd
 
 ## 1.4 Üzleti szabályok (alapértelmezések)
 
+A BR-2, BR-3 és BR-4 értéke az adminfelületen módosítható (US-33).
+
 | Kód | Szabály | Alapérték |
 | --- | --- | --- |
 | BR-1 | A foglalás 30 perces rácsra illeszkedik | 30 perc |

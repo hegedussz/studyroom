@@ -7,6 +7,7 @@
     <tr><td><b>Terem</b></td><td>{{ d.room }} ({{ d.place() }})</td></tr>
     <tr><td><b>Hely</b></td><td>{{ d.seat }}</td></tr>
     <tr><td><b>Időpont</b></td><td>{{ d.when() }}</td></tr>
+    {% if let Some(note) = note %}<tr><td><b>Indok</b></td><td>{{ note }}</td></tr>{% endif %}
   </table>
   {% if active %}
   <p><a href="{{ url }}">Foglalás megtekintése vagy lemondása</a></p>

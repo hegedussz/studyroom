@@ -4,7 +4,8 @@ Kedves {{ d.full_name }}!
 
 Terem: {{ d.room }} ({{ d.place() }})
 Hely: {{ d.seat }}
-Időpont: {{ d.when() }}
+Időpont: {{ d.when() }}{% if let Some(note) = note %}
+Indok: {{ note }}{% endif %}
 
 {% if active -%}
 Foglalás megtekintése vagy lemondása: {{ url }}
