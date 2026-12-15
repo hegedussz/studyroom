@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% macro error(id, message) %}
+{% if let Some(message) = message %}<p class="error" id="{{ id }}-error">{{ message }}</p>{% endif %}
+{% endmacro %}
+
+{% block title %}Profil – StudyRoom{% endblock %}
+
+{% block account %}{% include "_account.html" %}{% endblock %}
+
+{% block content %}
+{% if user.is_profile_complete() %}
+<h1>Profil</h1>
+{% else %}
+<h1>Még néhány adat hiányzik</h1>
+<p>A foglaláshoz add meg a hallgatói adataidat. A *-gal jelölt mezők kötelezők.</p>
+{% endif %}
+<form class="form" method="post" novalidate>
+  <div>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" value="{{ user.email }}" disabled>
+  </div>
+  <div>
+    <label for="full_name">Teljes név *</label>
+    <input id="full_name" name="full_name" autocomplete="name" maxlength="200" value="{{ form.full_name }}"
+      {% if user.is_eduid() %}readonly{% endif %}
+      {% if errors.full_name.is_some() %}aria-invalid="true" aria-describedby="full_name-error"{% endif %}>
+    {% call error("full_name", errors.full_name) %}{% endcall %}
+  </div>
+  <div>
+    <label for="neptun_code">Neptun-kód *</label>
+    <input id="neptun_code" name="neptun_code" class="upper" maxlength="6" autocomplete="off" value="{{ form.neptun_code }}"
+      {% if user.neptun_verified %}readonly{% endif %}
+      {% if errors.neptun_code.is_some() %}aria-invalid="true" aria-describedby="neptun_code-error"{% endif %}>
+    {% call error("neptun_code", errors.neptun_code) %}{% endcall %}
+  </div>
+  <div>
+    <label for="faculty">Kar (nem kötelező)</label>
+    <select id="faculty" name="faculty"
+      {% if errors.faculty.is_some() %}aria-invalid="true" aria-describedby="faculty-error"{% endif %}>
+      <option value="">– nem adom meg –</option>
+      {% for f in faculties %}
+      <option {% if form.faculty == *f %}selected{% endif %}>{{ f }}</option>
+      {% endfor %}
+    </select>
+    {% call error("faculty", errors.faculty) %}{% endcall %}
+  </div>
+  <div>
+    <label for="reminder_minutes">Emlékeztető e-mail</label>
+    <select id="reminder_minutes" name="reminder_minutes"
+      {% if errors.reminder_minutes.is_some() %}aria-invalid="true" aria-describedby="reminder_minutes-error"{% endif %}>
+      {% for (minutes, label) in reminders %}
+      <option value="{{ minutes }}" {% if form.reminder_minutes == minutes.to_string() %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    {% call error("reminder_minutes", errors.reminder_minutes) %}{% endcall %}
+  </div>
+  {% if !user.is_profile_complete() %}
+  <div>
+    <label class="check"><input type="checkbox" name="terms" value="1" {% if form.terms.is_some() %}checked{% endif %}
+      {% if errors.terms.is_some() %}aria-invalid="true" aria-describedby="terms-error"{% endif %}>
+      Elfogadom a házirendet és az adatkezelési tájékoztatót. *</label>
+    {% call error("terms", errors.terms) %}{% endcall %}
+  </div>
+  {% endif %}
+  <button class="btn primary">Mentés</button>
+</form>
+{% endblock %}

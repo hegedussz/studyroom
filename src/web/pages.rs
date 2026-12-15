@@ -1,7 +1,7 @@
 use askama::Template;
 use axum::{
     Router,
-    response::{Html, IntoResponse},
+    response::{Html, IntoResponse, Redirect, Response},
     routing::get,
 };
 
@@ -19,10 +19,12 @@ pub fn render<T: Template>(tpl: &T) -> AppResult<Html<String>> {
 
 #[derive(Template)]
 #[template(path = "index.html")]
-struct IndexTemplate {
-    user: Option<User>,
-}
+struct IndexTemplate;
 
-async fn index(user: Option<User>) -> AppResult<impl IntoResponse> {
-    render(&IndexTemplate { user })
+/// Belépve a foglaláshoz irányít, különben a belépés gombot mutatja.
+async fn index(user: Option<User>) -> AppResult<Response> {
+    if user.is_some() {
+        return Ok(Redirect::to("/book").into_response());
+    }
+    Ok(render(&IndexTemplate)?.into_response())
 }

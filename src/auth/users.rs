@@ -44,6 +44,12 @@ pub struct User {
     pub email: String,
     pub full_name: String,
     pub role: String,
+    pub provider: String,
+    pub neptun_code: Option<String>,
+    /// A Neptun-kód az intézménytől jött, nem önbevallás.
+    pub neptun_verified: bool,
+    pub faculty: Option<String>,
+    pub reminder_minutes: i32,
     pub profile_completed_at: Option<OffsetDateTime>,
 }
 
@@ -51,11 +57,16 @@ impl User {
     pub async fn find(db: &PgPool, id: Uuid) -> sqlx::Result<Option<Self>> {
         sqlx::query_as!(
             Self,
-            "SELECT id, email, full_name, role, profile_completed_at FROM users WHERE id = $1",
+            "SELECT id, email, full_name, role, provider, neptun_code, neptun_verified,
+                 faculty, reminder_minutes, profile_completed_at FROM users WHERE id = $1",
             id
         )
         .fetch_optional(db)
         .await
+    }
+
+    pub fn is_eduid(&self) -> bool {
+        self.provider == Provider::Eduid.as_str()
     }
 
     pub fn is_profile_complete(&self) -> bool {
@@ -90,12 +101,12 @@ pub async fn sign_in(db: &PgPool, identity: &Identity) -> Result<User, LoginErro
     let neptun = identity.neptun_code.as_deref().filter(|_| eduid);
     let mut tx = db.begin().await?;
 
-    // Ha ezt a Neptun-kódot egy Google-fiók önbevallással már elfoglalta,
+    // Ha ezt a Neptun-kódot egy másik fiók önbevallással már elfoglalta,
     // az intézménytől kapott adat az erősebb; a másik fiók újra megadja a sajátját.
     if let Some(neptun) = neptun {
         sqlx::query!(
             "UPDATE users SET neptun_code = NULL, profile_completed_at = NULL
-             WHERE neptun_code = $1 AND provider = 'google' AND external_subject <> $2",
+             WHERE neptun_code = $1 AND NOT neptun_verified AND external_subject <> $2",
             neptun,
             identity.subject
         )
@@ -110,12 +121,14 @@ pub async fn sign_in(db: &PgPool, identity: &Identity) -> Result<User, LoginErro
              provider = CASE WHEN $5 THEN 'eduid' ELSE provider END,
              full_name = CASE WHEN $5 THEN $3 ELSE full_name END,
              neptun_code = COALESCE($4, neptun_code),
+             neptun_verified = neptun_verified OR $4::text IS NOT NULL,
              profile_completed_at = COALESCE(
                  profile_completed_at,
                  CASE WHEN $4::text IS NOT NULL THEN now() END
              )
          WHERE external_subject = $1
-         RETURNING id, email, full_name, role, profile_completed_at",
+         RETURNING id, email, full_name, role, provider, neptun_code, neptun_verified,
+                 faculty, reminder_minutes, profile_completed_at",
         identity.subject,
         identity.email,
         identity.full_name,
@@ -131,9 +144,12 @@ pub async fn sign_in(db: &PgPool, identity: &Identity) -> Result<User, LoginErro
             sqlx::query_as!(
                 User,
                 "INSERT INTO users
-                     (external_subject, email, full_name, neptun_code, provider, profile_completed_at)
-                 VALUES ($1, $2, $3, $4, $5, CASE WHEN $4::text IS NOT NULL THEN now() END)
-                 RETURNING id, email, full_name, role, profile_completed_at",
+                     (external_subject, email, full_name, neptun_code, provider, neptun_verified,
+                      profile_completed_at)
+                 VALUES ($1, $2, $3, $4, $5, $4::text IS NOT NULL,
+                         CASE WHEN $4::text IS NOT NULL THEN now() END)
+                 RETURNING id, email, full_name, role, provider, neptun_code, neptun_verified,
+                 faculty, reminder_minutes, profile_completed_at",
                 identity.subject,
                 identity.email,
                 identity.full_name,

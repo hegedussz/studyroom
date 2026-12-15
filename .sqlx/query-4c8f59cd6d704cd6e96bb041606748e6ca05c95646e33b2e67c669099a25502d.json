@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET neptun_code = NULL, profile_completed_at = NULL\n             WHERE neptun_code = $1 AND NOT neptun_verified AND external_subject <> $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4c8f59cd6d704cd6e96bb041606748e6ca05c95646e33b2e67c669099a25502d"
+}

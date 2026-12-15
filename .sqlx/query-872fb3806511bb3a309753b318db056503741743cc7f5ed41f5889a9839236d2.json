@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET\n             full_name = $2,\n             neptun_code = $3,\n             faculty = $4,\n             reminder_minutes = $5,\n             profile_completed_at = COALESCE(profile_completed_at, now())\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "872fb3806511bb3a309753b318db056503741743cc7f5ed41f5889a9839236d2"
+}

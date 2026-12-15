@@ -60,3 +60,37 @@ main {
   margin: 4rem auto;
   text-align: center;
 }
+
+.form {
+  display: grid;
+  gap: 1rem;
+  max-width: 28rem;
+}
+
+.form label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.form input:not([type="checkbox"]),
+.form select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #8888;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.form [aria-invalid="true"] {
+  outline: 2px solid #d33;
+}
+
+.form .upper {
+  text-transform: uppercase;
+}
+
+.form .error {
+  margin: 0.25rem 0 0;
+  color: light-dark(#b3261e, #ff8a80);
+}

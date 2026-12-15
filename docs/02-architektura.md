@@ -268,6 +268,7 @@ erDiagram
         text provider "eduid | google"
         text external_subject "UK(provider, external_subject)"
         text neptun_code "nullable, UK"
+        bool neptun_verified "intézménytől jött"
         text faculty "nullable"
         text role "student | admin"
         int reminder_minutes "default 60, 0 = ki"

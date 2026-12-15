@@ -24,8 +24,10 @@ készíthető el.
 - A `users.profile_completed_at` mező `NULL`, amíg a kötelező adatok hiányoznak.
 - A `RequireCompleteProfile` middleware minden foglalási útvonalon a `/profile/complete` oldalra irányít.
 - eduID-nél az IdP-től kapott adatokkal előtöltünk; ha minden megvan, a profil automatikusan kész.
-- Mezők: teljes név (kötelező), Neptun-kód (`^[A-Z0-9]{6}$`, egyedi), kar (lista), emlékeztető-beállítás, ÁSZF/adatkezelés elfogadása.
-- A szerveroldali validációt a `validator` crate végzi; a hibák mezőnként, HTMX-szel frissítve jelennek meg.
+- Mezők: teljes név (kötelező), Neptun-kód (`^[A-Z0-9]{6}$`, egyedi), kar (lista, nem kötelező), emlékeztető-beállítás, ÁSZF/adatkezelés elfogadása.
+- Az intézménytől kapott név és Neptun-kód nem szerkeszthető. A `users.neptun_verified` jelzi, hogy a kód hiteles vagy önbevallás; ütközéskor a hiteles az erősebb.
+- A validáció szerveroldali, külön crate nélkül (néhány egyszerű szabály); a hibák mezőnként jelennek meg, JavaScript nélkül is.
+- A kész profil (kar, emlékeztető) később a `/profile` oldalon módosítható.
 
 ## Következmények
 
