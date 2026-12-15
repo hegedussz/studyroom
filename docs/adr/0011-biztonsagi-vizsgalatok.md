@@ -45,5 +45,5 @@ változik.
 
 - ✅ Minden találat egy helyen jelenik meg (Security → Code scanning, Dependabot).
 - ✅ Új CVE esetén is van jelzés a heti futás miatt.
-- ⚠️ Több CI-perc; a CodeQL Rust-elemzés lassabb.
+- ⚠️ Több CI-perc; a CodeQL Rust-elemzés lassabb, ezért PR-en és `main`-en csak a Rust-kód, az SQL vagy a függőségek változásakor fut, hetente viszont mindig.
 - ⚠️ Javítás nélküli CVE-k (`ignore-unfixed`) csak riasztásként jelennek meg, nem blokkolnak.
