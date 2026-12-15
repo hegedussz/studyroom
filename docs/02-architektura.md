@@ -45,7 +45,7 @@ flowchart TB
     user["👤 Hallgató / Admin"]
 
     subgraph boundary["StudyRoom (docker compose)"]
-        proxy["<b>Reverse proxy</b><br/><i>[Caddy]</i><br/>TLS-lezárás, statikus fájlok"]
+        proxy["<b>Reverse proxy</b><br/><i>[Caddy]</i><br/>TLS-lezárás, biztonsági fejlécek"]
         app["<b>Webalkalmazás</b><br/><i>[Rust, Axum, Askama, HTMX]</i><br/>UI, foglalási logika, REST/HTML végpontok,<br/>háttérfolyamat (e-mail outbox, ütemező)"]
         kc["<b>Identity broker</b><br/><i>[Keycloak]</i><br/>eduID SAML + Google OIDC → egységes OIDC"]
         db[("<b>Adatbázis</b><br/><i>[PostgreSQL 16]</i><br/>Felhasználók, termek, helyek,<br/>foglalások, e-mail outbox")]
@@ -58,7 +58,7 @@ flowchart TB
 
     user -- "HTTPS" --> proxy
     proxy -- "HTTP :8080" --> app
-    proxy -- "HTTP :8081 /auth" --> kc
+    proxy -- "HTTP :8080 /kc" --> kc
     app -- "OIDC code flow + PKCE" --> kc
     app -- "SQL (sqlx, TLS)" --> db
     kc --> kcdb
@@ -76,7 +76,7 @@ flowchart TB
 
 | Konténer | Image | Felelősség |
 | --- | --- | --- |
-| `proxy` | `caddy:2` | HTTPS, automatikus tanúsítvány, `/auth/*` → Keycloak, minden más → app |
+| `proxy` | `caddy:2` | HTTPS, automatikus tanúsítvány, `/kc/*` → Keycloak (csak a belépés útvonalai), minden más → app |
 | `app` | saját (`ghcr.io/<user>/studyroom`) | Teljes üzleti logika és UI; a háttérfolyamatok ugyanebben a processzben futnak (tokio task) |
 | `keycloak` | `quay.io/keycloak/keycloak:26` | Identity broker; a realm konfigurációja verziókövetve: `deploy/keycloak/realm.json` |
 | `db` | `postgres:16-alpine` | Perzisztencia; két adatbázis: `studyroom`, `keycloak` |

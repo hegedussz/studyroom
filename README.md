@@ -39,6 +39,7 @@ A döntések indoklása az [ADR-ekben](docs/adr/README.md) található.
 | [docs/02-architektura.md](docs/02-architektura.md) | Architektúra és modellek (C4, domainmodell, ER, szekvencia-, állapot- és telepítési diagram) |
 | [docs/adr/](docs/adr/README.md) | Architekturális döntési rekordok (ADR) |
 | [docs/prototype/index.html](docs/prototype/index.html) | Kattintható prototípus – **élőben: <https://hegedussz.github.io/studyroom/>** |
+| [docs/04-telepites.md](docs/04-telepites.md) | Éles telepítés, frissítés, mentés |
 | [docs/03-github-munkafolyamat.md](docs/03-github-munkafolyamat.md) | Issue-k, címkék, mérföldkövek, branch-stratégia, GitHub Actions |
 
 ## Projektstruktúra (tervezett)

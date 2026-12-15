@@ -1,0 +1,25 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		-Server
+	}
+
+	# A Keycloakból csak a belépéshez szükséges útvonalak nyilvánosak; az
+	# adminfelület kívülről nem érhető el.
+	@keycloak path /kc/realms/studyroom/* /kc/resources/*
+	handle @keycloak {
+		reverse_proxy keycloak:8080
+	}
+	handle /kc* {
+		respond 404
+	}
+
+	handle {
+		header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+		reverse_proxy app:8080
+	}
+}

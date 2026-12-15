@@ -1,0 +1,71 @@
+# Éles környezet – használata: docs/04-telepites.md
+#   docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Csak a Caddy nyit portot; a titkoknak nincs alapértelmezésük.
+services:
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: "5" }
+
+  app:
+    build: !reset null
+    image: ghcr.io/hegedussz/studyroom:${APP_VERSION:-latest}
+    environment:
+      DATABASE_URL: postgres://studyroom:${POSTGRES_PASSWORD:?}@db:5432/studyroom
+      BASE_URL: https://${DOMAIN:?}
+      OIDC_ISSUER: https://${DOMAIN:?}/kc/realms/studyroom
+      OIDC_INTERNAL_URL: http://keycloak:8080/kc/realms/studyroom
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?}
+      SMTP_URL: ${SMTP_URL:?}
+      MAIL_FROM: ${MAIL_FROM:?}
+    logging: *logging
+
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+    volumes:
+      # Csak üres adatkötetnél, az első induláskor fut le.
+      - ./deploy/db/init-keycloak.sh:/docker-entrypoint-initdb.d/init-keycloak.sh:ro
+    logging: *logging
+
+  keycloak:
+    environment:
+      # A /kc útvonalon, mert az /auth/callback az alkalmazásé.
+      KC_HTTP_RELATIVE_PATH: /kc
+      KC_HTTP_MANAGEMENT_RELATIVE_PATH: /
+      KC_HOSTNAME: https://${DOMAIN:?}/kc
+      KC_PROXY_HEADERS: xforwarded
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?}
+      BASE_URL: https://${DOMAIN:?}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?}
+      EDUID_SP_ENTITY_ID: https://${DOMAIN:?}/kc/realms/studyroom
+      EDUID_IDP_ENTITY_ID: ${EDUID_IDP_ENTITY_ID:?}
+      EDUID_SSO_URL: ${EDUID_SSO_URL:?}
+      EDUID_METADATA_URL: ${EDUID_METADATA_URL:?}
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+volumes:
+  caddydata:
