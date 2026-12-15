@@ -4,6 +4,10 @@
 <div class="login">
   <h1>StudyRoom</h1>
   <p>Foglalj helyet a tanulószobákban – pár kattintással.</p>
-  <a class="btn primary" href="/login?idp=eduid">Belépés eduID-val</a>
+  {% for p in providers %}
+  <p><a class="btn wide{% if loop.first %} primary{% endif %}" href="/login?idp={{ p.as_str() }}">{{ p.login_label() }}</a></p>
+  {% else %}
+  <p class="hint">A belépés még nincs beállítva.</p>
+  {% endfor %}
 </div>
 {% endblock %}

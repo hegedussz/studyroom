@@ -20,7 +20,10 @@
       {{ 'smtps' if smtp_server.endswith(':465') else 'smtp' }}://{{
          smtp_login ~ '@' if lookup('env', 'SMTP_USER') else '' }}{{ smtp_server }}{{
          '' if smtp_server.endswith(':465') else '?tls=required' }}
-    external: [DOMAIN, MAIL_FROM, EDUID_IDP_ENTITY_ID, EDUID_SSO_URL, EDUID_METADATA_URL, EDUID_SLO_URL]
+    external: [DOMAIN, MAIL_FROM, EDUID_IDP_ENTITY_ID, EDUID_SSO_URL, EDUID_METADATA_URL, EDUID_SLO_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET]
+    login_providers: >-
+      {{ ((["eduid"] if lookup("env", "EDUID_SSO_URL") else [])
+          + (["google"] if lookup("env", "GOOGLE_CLIENT_ID") else [])) | join(",") }}
   environment:
     COMPOSE_PROJECT_NAME: "{{ project }}"
   tasks:
@@ -98,7 +101,7 @@
             - path: docker-compose.yml
             - path: docker-compose.prod.yml
             - path: deploy/keycloak/realm.json
-            - path: deploy/keycloak/sync-eduid.sh
+            - path: deploy/keycloak/sync-idps.sh
             - { path: deploy/db/init-keycloak.sh, mode: "0755" }
             - { path: deploy/backup.sh, mode: "0755" }
           loop_control:
@@ -139,9 +142,9 @@
           changed_when: true
           when: caddyfile is changed # noqa: no-handler
 
-        - name: Az eduID beállításai a Keycloakban
+        - name: A belépési módok beállítása a Keycloakban
           ansible.builtin.shell:
-            cmd: "{{ compose }} exec -T keycloak bash -s < deploy/keycloak/sync-eduid.sh"
+            cmd: "{{ compose }} exec -T keycloak bash -s < deploy/keycloak/sync-idps.sh"
             chdir: "{{ app_dir }}"
           changed_when: true
 

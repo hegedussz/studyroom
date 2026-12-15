@@ -102,6 +102,8 @@ jobs:
           EDUID_SSO_URL: ${{ vars.EDUID_SSO_URL }}
           EDUID_METADATA_URL: ${{ vars.EDUID_METADATA_URL }}
           EDUID_SLO_URL: ${{ vars.EDUID_SLO_URL }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           echo "production ansible_host=$HOST ansible_port=$PORT ansible_user=deploy" > "$RUNNER_TEMP/hosts"
           ansible-playbook -i "$RUNNER_TEMP/hosts" --private-key "$RUNNER_TEMP/key" deploy.yml -e "version=$VERSION" -e "rotate=$ROTATE"

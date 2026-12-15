@@ -18,6 +18,14 @@ impl Provider {
         }
     }
 
+    /// A belépés gomb felirata.
+    pub fn login_label(self) -> &'static str {
+        match self {
+            Self::Eduid => "Belépés eduID-val",
+            Self::Google => "Belépés Google-fiókkal",
+        }
+    }
+
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "eduid" => Some(Self::Eduid),

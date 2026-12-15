@@ -5,6 +5,8 @@ use std::net::SocketAddr;
 use anyhow::Context;
 use url::Url;
 
+use crate::auth::Provider;
+
 #[derive(Clone)]
 pub struct Config {
     /// `DATABASE_URL` – kötelező.
@@ -41,6 +43,9 @@ pub struct OidcConfig {
     pub client_id: String,
     /// `OIDC_CLIENT_SECRET`
     pub client_secret: String,
+    /// `LOGIN_PROVIDERS` – a Keycloakban bekapcsolt belépési módok vesszővel
+    /// elválasztva; alapértelmezés: `eduid`.
+    pub providers: Vec<Provider>,
 }
 
 /// A titok ne kerülhessen a naplóba.
@@ -51,6 +56,7 @@ impl std::fmt::Debug for OidcConfig {
             .field("issuer", &self.issuer)
             .field("internal_url", &self.internal_url)
             .field("client_id", &self.client_id)
+            .field("providers", &self.providers)
             .finish_non_exhaustive()
     }
 }
@@ -75,6 +81,16 @@ impl Config {
             issuer,
             client_id: required("OIDC_CLIENT_ID")?,
             client_secret: required("OIDC_CLIENT_SECRET")?,
+            providers: std::env::var("LOGIN_PROVIDERS")
+                .unwrap_or_else(|_| "eduid".into())
+                .split(',')
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
+                .map(|p| {
+                    Provider::parse(p)
+                        .with_context(|| format!("ismeretlen LOGIN_PROVIDERS érték: {p}"))
+                })
+                .collect::<anyhow::Result<_>>()?,
         };
         Ok(Self {
             database_url,

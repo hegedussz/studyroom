@@ -2,12 +2,16 @@
 
 mod common;
 
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 
 use common::{Browser, FakeIdp, location, login, text};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use studyroom::auth::{Identity, LoginError, Provider, sign_in};
+use studyroom::{
+    AppState,
+    auth::{Identity, LoginError, Oidc, Provider, sign_in},
+    config::OidcConfig,
+};
 use url::Url;
 
 fn query(url: &str) -> HashMap<String, String> {
@@ -43,7 +47,50 @@ async fn login_redirects_to_the_chosen_idp_with_pkce(db: PgPool) {
     assert_eq!(q["code_challenge_method"], "S256");
     assert_eq!(q["redirect_uri"], "http://localhost:8080/auth/callback");
 
+    let q = query(&location(&browser.get("/login?idp=google").await));
+    assert_eq!(q["kc_idp_hint"], "google");
     assert_eq!(browser.get("/login?idp=facebook").await.status(), 400);
+}
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn only_enabled_providers_are_offered(db: PgPool) {
+    for (providers, eduid, google) in [
+        (vec![Provider::Eduid, Provider::Google], true, true),
+        (vec![Provider::Google], false, true),
+        (vec![], false, false),
+    ] {
+        let state = AppState {
+            db: db.clone(),
+            oidc: Arc::new(
+                Oidc::new(OidcConfig {
+                    providers,
+                    ..common::oidc_config("http://127.0.0.1:1/realms/none")
+                })
+                .unwrap(),
+            ),
+        };
+        let mut browser = Browser::new(studyroom::app(state));
+        let page = browser.get_text("/").await;
+        assert_eq!(page.contains("Belépés eduID-val"), eduid);
+        assert_eq!(page.contains("Belépés Google-fiókkal"), google);
+        assert_eq!(page.contains("még nincs beállítva"), !eduid && !google);
+        if !eduid {
+            assert_eq!(browser.get("/login?idp=eduid").await.status(), 400);
+        }
+    }
+}
+
+/// Google-lal a Neptun-kódot a hallgató adja meg; a tokenben lévő nem számít.
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn first_google_login_asks_for_the_profile(db: PgPool) {
+    let idp = FakeIdp::start().await;
+    let mut browser = Browser::new(studyroom::app(common::state(db.clone(), &idp.issuer)));
+    let mut claims = anna();
+    claims["idp"] = json!("google");
+    assert_eq!(login(&mut browser, &idp, claims).await.status(), 303);
+    assert_eq!(location(&browser.get("/book").await), "/profile/complete");
+    let page = browser.get_text("/profile/complete").await;
+    assert!(page.contains("Kiss Anna") && !page.contains("ABC123"));
 }
 
 #[sqlx::test(migrator = "studyroom::db::MIGRATOR")]

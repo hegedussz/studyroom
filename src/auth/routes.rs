@@ -37,6 +37,7 @@ async fn login(
     Query(query): Query<LoginQuery>,
 ) -> AppResult<Redirect> {
     let provider = Provider::parse(&query.idp)
+        .filter(|p| state.oidc.providers().contains(p))
         .ok_or_else(|| AppError::BadRequest("Ismeretlen belépési mód.".into()))?;
     let (url, pending) = state.oidc.begin(provider).await?;
     session.insert(PENDING_LOGIN, pending).await?;

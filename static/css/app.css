@@ -336,6 +336,8 @@ a.seat:focus {
 }
 
 .btn.wide {
+  box-sizing: border-box;
+  text-align: center;
   width: 100%;
 }
 
