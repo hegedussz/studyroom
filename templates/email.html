@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="hu">
+<body style="font-family:sans-serif;line-height:1.5;color:#1d2330">
+  <p>Kedves {{ d.full_name }}!</p>
+  <p>{{ intro }}</p>
+  <table cellpadding="4">
+    <tr><td><b>Terem</b></td><td>{{ d.room }} ({{ d.place() }})</td></tr>
+    <tr><td><b>Hely</b></td><td>{{ d.seat }}</td></tr>
+    <tr><td><b>Időpont</b></td><td>{{ d.when() }}</td></tr>
+  </table>
+  {% if active %}
+  <p><a href="{{ url }}">Foglalás megtekintése vagy lemondása</a></p>
+  <p>Ha nem tudsz eljönni, kérjük, mondd le a foglalást, hogy más használhassa a helyet.</p>
+  {% else %}
+  <p><a href="{{ url }}">Új foglalás</a></p>
+  {% endif %}
+</body>
+</html>

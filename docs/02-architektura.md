@@ -432,7 +432,7 @@ sequenceDiagram
     participant S as SMTP
 
     loop minden tick
-        Wk->>D: SELECT ... FROM email_jobs WHERE sent_at IS NULL AND send_at <= now() FOR UPDATE SKIP LOCKED LIMIT 20
+        Wk->>D: SELECT ... FROM email_jobs WHERE sent_at IS NULL AND send_at <= now() FOR UPDATE SKIP LOCKED LIMIT 1
         loop minden feladat
             Wk->>D: foglalás állapota még confirmed? (emlékeztetőnél)
             Wk->>M: render(sablon, adatok, .ics)
@@ -515,6 +515,6 @@ flowchart LR
 | GET | `/reservations` | Saját foglalások | teljes profil |
 | GET | `/reservations/{id}` | Egy foglalás visszaigazoló oldala | tulajdonos |
 | POST | `/reservations/{id}/cancel` | Lemondás | tulajdonos |
-| GET | `/reservations/{id}.ics` | Naptárfájl | tulajdonos |
+| GET | `/reservations/{id}/foglalas.ics` | Naptárfájl | tulajdonos |
 | * | `/admin/**` | Termek, helyek, lezárások, szabályok, statisztika | admin |
 | GET | `/healthz`, `/readyz` | Élő/kész állapot | nyilvános |

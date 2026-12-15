@@ -11,10 +11,11 @@ use axum::{
 };
 use serde::Deserialize;
 use sqlx::PgPool;
+use time::OffsetDateTime;
 
 use super::{User, users::parse_neptun};
 use crate::{
-    AppState,
+    AppState, notify,
     web::{AppError, AppResult, render},
 };
 
@@ -213,6 +214,7 @@ fn is_neptun_taken(err: &sqlx::Error) -> bool {
 }
 
 async fn update(db: &PgPool, user: &User, profile: &Profile) -> sqlx::Result<()> {
+    let mut tx = db.begin().await?;
     sqlx::query!(
         "UPDATE users SET
              full_name = $2,
@@ -227,7 +229,10 @@ async fn update(db: &PgPool, user: &User, profile: &Profile) -> sqlx::Result<()>
         profile.faculty,
         profile.reminder_minutes
     )
-    .execute(db)
+    .execute(&mut *tx)
     .await?;
-    Ok(())
+    if profile.reminder_minutes != user.reminder_minutes {
+        notify::reminder_setting_changed(&mut tx, user.id, OffsetDateTime::now_utc()).await?;
+    }
+    tx.commit().await
 }

@@ -15,6 +15,9 @@ services:
       OIDC_INTERNAL_URL: http://keycloak:8080/realms/studyroom
       OIDC_CLIENT_ID: studyroom-app
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-studyroom-dev-secret}
+      # Alapértelmezés: a fejlesztői Mailpit
+      SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
+      MAIL_FROM: ${MAIL_FROM:-StudyRoom <noreply@studyroom.example>}
     depends_on:
       db:
         condition: service_healthy

@@ -14,6 +14,7 @@
 </dl>
 {% if r.can_cancel(now) %}
 <form method="post" action="/reservations/{{ r.id }}/cancel"><button class="btn">Lemondás</button></form>
+<p><a href="/reservations/{{ r.id }}/foglalas.ics">Naptárba mentés</a></p>
 <p class="hint">Lemondani a kezdés előtt bármikor tudsz.</p>
 {% endif %}
 <p><a href="/book">Új foglalás</a></p>

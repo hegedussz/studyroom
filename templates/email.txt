@@ -1,0 +1,15 @@
+Kedves {{ d.full_name }}!
+
+{{ intro }}
+
+Terem: {{ d.room }} ({{ d.place() }})
+Hely: {{ d.seat }}
+Időpont: {{ d.when() }}
+
+{% if active -%}
+Foglalás megtekintése vagy lemondása: {{ url }}
+
+Ha nem tudsz eljönni, kérjük, mondd le a foglalást, hogy más használhassa a helyet.
+{%- else -%}
+Új foglalás: {{ url }}
+{%- endif %}

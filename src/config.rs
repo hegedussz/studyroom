@@ -5,15 +5,26 @@ use std::net::SocketAddr;
 use anyhow::Context;
 use url::Url;
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Config {
     /// `DATABASE_URL` – kötelező.
     pub database_url: String,
     /// `BIND_ADDR` – alapértelmezés: `0.0.0.0:8080`.
     pub bind_addr: SocketAddr,
     pub oidc: OidcConfig,
+    pub smtp: SmtpConfig,
     /// `DEMO_DATA=true` – üres adatbázisba mintatermeket tölt (fejlesztéshez).
     pub demo_data: bool,
+}
+
+/// Levélküldés (ADR-0008). Nincs `Debug`: az URL jelszót tartalmazhat.
+#[derive(Clone)]
+pub struct SmtpConfig {
+    /// `SMTP_URL` – pl. `smtp://localhost:1025`, élesben
+    /// `smtps://user:jelszo@smtp.example.hu` vagy `smtp://…:587?tls=required`.
+    pub url: String,
+    /// `MAIL_FROM` – pl. `StudyRoom <noreply@example.hu>`.
+    pub from: String,
 }
 
 /// A Keycloak-kliens beállításai (ADR-0006).
@@ -69,6 +80,10 @@ impl Config {
             database_url,
             bind_addr,
             oidc,
+            smtp: SmtpConfig {
+                url: required("SMTP_URL")?,
+                from: required("MAIL_FROM")?,
+            },
             demo_data: std::env::var("DEMO_DATA").is_ok_and(|v| v == "true"),
         })
     }

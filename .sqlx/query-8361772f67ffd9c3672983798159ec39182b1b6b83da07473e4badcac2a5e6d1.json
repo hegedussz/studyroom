@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE reservations SET user_id = NULL\n         WHERE user_id IS NOT NULL AND status <> 'confirmed'\n           AND upper(period) < $1::timestamptz - interval '6 months'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8361772f67ffd9c3672983798159ec39182b1b6b83da07473e4badcac2a5e6d1"
+}

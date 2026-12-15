@@ -32,20 +32,6 @@ pub fn layer(db: PgPool, secure: bool) -> SessionManagerLayer<PostgresStore> {
         .with_expiry(Expiry::OnInactivity(LIFETIME))
 }
 
-/// Háttérfeladat: óránként törli a lejárt munkameneteket.
-pub async fn delete_expired(db: PgPool) {
-    let mut tick = tokio::time::interval(std::time::Duration::from_secs(3600));
-    loop {
-        tick.tick().await;
-        if let Err(err) = sqlx::query!("DELETE FROM sessions WHERE expiry_date < now()")
-            .execute(&db)
-            .await
-        {
-            tracing::warn!(error = %err, "a lejárt munkamenetek törlése sikertelen");
-        }
-    }
-}
-
 async fn current_user(parts: &mut Parts, state: &AppState) -> Result<Option<User>, AppError> {
     let session = <Session as FromRequestParts<AppState>>::from_request_parts(parts, state)
         .await

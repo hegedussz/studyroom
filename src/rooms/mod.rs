@@ -37,11 +37,15 @@ impl Room {
     }
 
     pub fn floor_name(&self) -> String {
-        match self.floor {
-            ..0 => "alagsor".into(),
-            0 => "földszint".into(),
-            n => format!("{n}. emelet"),
-        }
+        floor_name(self.floor)
+    }
+}
+
+pub fn floor_name(floor: i16) -> String {
+    match floor {
+        ..0 => "alagsor".into(),
+        0 => "földszint".into(),
+        n => format!("{n}. emelet"),
     }
 }
 

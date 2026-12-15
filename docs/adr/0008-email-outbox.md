@@ -24,8 +24,9 @@ ez azonban nem akadályozhatja a foglalást (NFR-7), és e-mail sem veszhet el
 - A foglalással **ugyanabban a tranzakcióban** jön létre a `confirmation`
   (`send_at = now()`) és a `reminder` (`send_at = kezdés − reminder_minutes`) feladat.
 - Az `OutboxWorker` 30 másodpercenként `FOR UPDATE SKIP LOCKED`-del felvesz
-  legfeljebb 20 esedékes feladatot, elküldi őket (`lettre`, async SMTP), majd
-  beállítja a `sent_at` mezőt. Hiba esetén exponenciális visszalépéssel újrapróbál, legfeljebb 6 alkalommal.
+  az esedékes feladatokat egyesével, külön tranzakcióban; elküldi őket
+  (`lettre`, async SMTP), majd beállítja a `sent_at` mezőt. Hiba esetén exponenciális visszalépéssel újrapróbál, legfeljebb 6 alkalommal.
+- Lemondáskor a függő levelek törlődnek; az emlékeztető-beállítás módosításakor a függő emlékeztetők újraütemeződnek.
 - Emlékeztető küldése előtt ellenőrzi, hogy a foglalás még `confirmed` állapotú-e.
 - Sablonok: Askama (HTML + szöveges alternatíva); a visszaigazoló levél `.ics` csatolmányt kap.
 - Fejlesztés: **Mailpit** (`smtp://mailpit:1025`, webes felület: `:8025`).

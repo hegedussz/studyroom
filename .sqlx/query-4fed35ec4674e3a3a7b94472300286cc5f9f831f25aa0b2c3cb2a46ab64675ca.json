@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE reservations SET status = 'completed'\n         WHERE status = 'confirmed' AND upper(period) <= $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4fed35ec4674e3a3a7b94472300286cc5f9f831f25aa0b2c3cb2a46ab64675ca"
+}

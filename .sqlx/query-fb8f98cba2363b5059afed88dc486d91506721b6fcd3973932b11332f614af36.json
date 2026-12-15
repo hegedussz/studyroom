@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO email_jobs (user_id, reservation_id, kind, send_at)\n         SELECT user_id, id, 'confirmation', $2 FROM reservations\n         WHERE id = $1 AND user_id IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fb8f98cba2363b5059afed88dc486d91506721b6fcd3973932b11332f614af36"
+}
