@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Foglalásaim – StudyRoom{% endblock %}
+
+{% block account %}{% include "_account.html" %}{% endblock %}
+
+{% block content %}
+<h1>Foglalásaim</h1>
+{% if let Some(message) = message %}<p class="notice" role="status">{{ message }}</p>{% endif %}
+<p class="hint">Legfeljebb {{ max_active }} aktív foglalásod lehet. Lemondani a kezdés előtt bármikor tudsz.</p>
+
+<h2>Közelgő</h2>
+{% if upcoming.is_empty() %}<p>Nincs közelgő foglalásod. <a href="/book">Foglalj helyet!</a></p>{% else %}
+<div class="scroll"><table>
+  <thead><tr><th>Időpont</th><th>Terem</th><th>Hely</th><th></th></tr></thead>
+  <tbody>
+  {% for r in upcoming %}
+  <tr><td>{{ r.when() }}</td><td>{{ r.room }}</td><td>{{ r.seat }}</td><td>
+    {% if r.can_cancel(now) %}<form method="post" action="/reservations/{{ r.id }}/cancel"><button class="btn" aria-label="Lemondás: {{ r.room }}, {{ r.seat }}, {{ r.when() }}">Lemondás</button></form>
+    {% else %}folyamatban{% endif %}
+  </td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+
+{% if !past.is_empty() %}
+<h2>Korábbi</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Időpont</th><th>Terem</th><th>Hely</th><th>Állapot</th></tr></thead>
+  <tbody>
+  {% for r in past %}
+  <tr><td>{{ r.when() }}</td><td>{{ r.room }}</td><td>{{ r.seat }}</td><td>{{ r.status_name(now) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+{% endblock %}

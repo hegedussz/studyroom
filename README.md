@@ -77,6 +77,8 @@ cargo run            # http://localhost:8080, healthcheck: /healthz
 cargo test           # a #[sqlx::test] tesztek a DATABASE_URL-t használják
 ```
 
+A `DEMO_DATA=true` üres adatbázisba betölti a prototípus három termét.
+
 Új vagy módosított `sqlx::query!` után a `.sqlx/` mappát is frissíteni kell:
 `cargo sqlx prepare -- --all-targets`.
 

@@ -94,3 +94,265 @@ main {
   margin: 0.25rem 0 0;
   color: light-dark(#b3261e, #ff8a80);
 }
+
+/* Foglalás */
+:root {
+  --free: #1d7a45;
+  --taken: #c9d0d9;
+  --selected: #1f5fbf;
+}
+
+.topbar {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.nav {
+  display: flex;
+  gap: 1rem;
+  margin-right: auto;
+  margin-left: 1rem;
+}
+
+.hint {
+  color: light-dark(#5a6472, #a9b3c1);
+  font-size: 0.875rem;
+}
+
+.alert,
+.notice {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #d33;
+  background: #d3333318;
+}
+
+.notice {
+  border-color: var(--free);
+  background: #1d7a4518;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.filters label {
+  display: block;
+}
+
+.filters input,
+.filters select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem;
+  font: inherit;
+}
+
+.filters .hint {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border: 2px solid #8884;
+  border-radius: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.room[aria-current] {
+  border-color: var(--selected);
+}
+
+.room meter {
+  width: 100%;
+}
+
+.free {
+  color: light-dark(#1d7a45, #6fd39b);
+}
+
+.card {
+  padding: 1rem;
+  border: 1px solid #8884;
+  border-radius: 0.5rem;
+}
+
+.card h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+.book-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: 1rem;
+}
+
+@media (max-width: 50rem) {
+  .book-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.plan {
+  width: 100%;
+  min-width: 36rem; /* érintéssel is eltalálható helyek mobilon */
+  height: auto;
+  background: #fbfcfd;
+}
+
+.plan text {
+  fill: #5a6472;
+  font-size: 11px;
+}
+
+.plan .wall {
+  fill: none;
+  stroke: #9aa4b2;
+  stroke-width: 3;
+}
+
+.plan .window {
+  stroke: #7fb2e5;
+  stroke-width: 7;
+}
+
+.plan .zone {
+  fill: #eef4ff;
+}
+
+.plan .table {
+  fill: #e4e8ee;
+}
+
+.seat rect {
+  fill: var(--free);
+}
+
+.seat text {
+  fill: #fff;
+  font-weight: 600;
+}
+
+.seat.taken rect {
+  fill: var(--taken);
+}
+
+.seat.taken text {
+  fill: #4a5360;
+}
+
+.seat.selected rect {
+  fill: var(--selected);
+}
+
+a.seat:hover rect,
+a.seat:focus-visible rect {
+  stroke: #111;
+  stroke-width: 3;
+}
+
+a.seat:focus {
+  outline: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.875rem;
+}
+
+.legend span::before {
+  content: "";
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.35rem;
+  border-radius: 3px;
+  background: var(--free);
+}
+
+.legend .l-taken::before {
+  background: var(--taken);
+}
+
+.legend .l-selected::before {
+  background: var(--selected);
+}
+
+.tabs {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.tabs a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tabs [aria-current] {
+  border-bottom: 2px solid var(--selected);
+  font-weight: 600;
+}
+
+.wishes fieldset {
+  margin: 0 0 0.75rem;
+  border: 1px solid #8884;
+  border-radius: 0.5rem;
+}
+
+.wishes label {
+  display: block;
+  margin: 0.35rem 0;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+}
+
+.kv dd {
+  margin: 0;
+}
+
+.btn.wide {
+  width: 100%;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem;
+  border-bottom: 1px solid #8884;
+  text-align: left;
+}
+
+td form {
+  margin: 0;
+}

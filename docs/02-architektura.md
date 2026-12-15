@@ -402,10 +402,10 @@ sequenceDiagram
     participant P as BookingPolicy
     participant D as PostgreSQL
 
-    U->>W: GET /rooms/{id}/plan?date&from&to (HTMX)
+    U->>W: GET /book?date&start&minutes&room
     W->>D: szabad / foglalt helyek az intervallumban
     W-->>U: SVG-alaprajz (színezett helyek)
-    U->>W: kattintás egy helyre → POST /reservations {seat, from, to}
+    U->>W: kattintás egy helyre (GET /book?…&seat), majd POST /reservations
     W->>B: reserve(user, seat, period)
     B->>P: validate(BR-1..6, BR-8 szám)
     P-->>B: OK
@@ -510,9 +510,7 @@ flowchart LR
 | POST | `/logout` | Kilépés | belépett |
 | GET/POST | `/profile/complete` | Adatbekérő | belépett |
 | GET/POST | `/profile` | Profil, emlékeztető beállítás, fióktörlés | belépett |
-| GET | `/book` | Foglalás: szűrő + teremlista | teljes profil |
-| GET | `/rooms/{id}/plan` | Alaprajz partial (HTMX) | teljes profil |
-| POST | `/reservations/suggest` | Automatikus javaslat | teljes profil |
+| GET | `/book` | Foglalás: szűrő, teremlista, alaprajz, automatikus javaslat (`auto=go`) | teljes profil |
 | POST | `/reservations` | Foglalás létrehozása | teljes profil |
 | GET | `/reservations` | Saját foglalások | teljes profil |
 | POST | `/reservations/{id}/cancel` | Lemondás | tulajdonos |

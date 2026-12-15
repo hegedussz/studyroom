@@ -1,10 +1,104 @@
 {% extends "base.html" %}
 
 {% block title %}Helyfoglalás – StudyRoom{% endblock %}
+{% block head %}<script src="/static/htmx.min.js" defer></script>{% endblock %}
 
 {% block account %}{% include "_account.html" %}{% endblock %}
 
 {% block content %}
 <h1>Helyfoglalás</h1>
-<p>Szia, {{ user.full_name }}! A helyfoglalás hamarosan elérhető.</p>
+{% if let Some(error) = error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+
+<div hx-boost="true" hx-swap="innerHTML show:none">
+<form class="filters" method="get" action="/book">
+  <div><label for="date">Dátum</label>
+    <input id="date" type="date" name="date" value="{{ q.date }}" min="{{ min_date }}" max="{{ max_date }}" required></div>
+  <div><label for="start">Kezdés</label>
+    <select id="start" name="start">{% for s in starts %}<option {% if *s == q.start %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+  <div><label for="minutes">Időtartam</label>
+    <select id="minutes" name="minutes">{% for (value, label) in lengths %}<option value="{{ value }}" {% if *value == q.minutes %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div><label for="building">Épület</label>
+    <select id="building" name="building"><option value="">Összes</option>{% for b in buildings %}<option {% if *b == q.building %}selected{% endif %}>{{ b }}</option>{% endfor %}</select></div>
+  <input type="hidden" name="room" value="{{ q.room }}">
+  <button class="btn primary">Keresés</button>
+  <p class="hint">Max. {{ policy.max_days_ahead }} nappal előre · {{ policy.grid_minutes }} perces rács</p>
+</form>
+
+<ul class="rooms">
+  {% for r in rooms %}
+  <li><a id="room-{{ r.room.id }}" class="room" href="{{ q.room_url(r.room.id) }}" {% if self.is_current(r) %}aria-current="true"{% endif %}>
+    <b>{{ r.room.name }}</b>
+    <span class="hint">{{ r.room.building }}, {{ r.room.floor_name() }} · {{ r.room.hours() }}</span>
+    {% if r.open %}<span><b class="free">{{ r.free() }}</b> / {{ r.seats.len() }} szabad hely</span>
+    {% else %}<span>Ebben az időszakban zárva</span>{% endif %}
+    <meter min="0" max="100" value="{% if r.open %}{{ r.free_percent() }}{% else %}0{% endif %}" aria-hidden="true"></meter>
+  </a></li>
+  {% else %}
+  <li>Még nincs foglalható terem.</li>
+  {% endfor %}
+</ul>
+
+{% if let Some(r) = current %}
+<div class="book-layout">
+  <section class="card" id="plan">
+    <h2>{{ r.room.name }}</h2>
+    <div class="scroll"><svg class="plan" viewBox="0 0 720 400" role="group" aria-label="{{ r.room.name }} alaprajza">
+      <g aria-hidden="true">{{ r.room.floor_plan_svg|safe }}</g>
+      {% for s in r.seats %}
+      {% if s.free %}
+      <a id="seat-{{ s.id }}" href="{{ q.seat_url(s.id) }}#plan" class="seat{% if self.is_selected(s) %} selected{% endif %}" {% if self.is_selected(s) %}aria-current="true"{% endif %}
+        aria-label="{{ s.label }} hely, szabad{% for f in s.feature_names() %}, {{ f }}{% endfor %}">
+      {% else %}
+      <g class="seat taken" role="img" aria-label="{{ s.label }} hely, nem foglalható">
+      {% endif %}
+        <rect x="{{ s.x - 20.0 }}" y="{{ s.y - 16.0 }}" width="40" height="32" rx="6"/>
+        <text x="{{ s.x }}" y="{{ s.y + 4.0 }}" text-anchor="middle">{{ s.label }}</text>
+      {% if s.free %}</a>{% else %}</g>{% endif %}
+      {% endfor %}
+    </svg></div>
+    <p class="legend"><span class="l-free">Szabad</span><span class="l-taken">Nem foglalható</span><span class="l-selected">Kiválasztva</span></p>
+  </section>
+
+  <aside class="card">
+    <nav class="tabs" aria-label="Foglalás módja">
+      <a href="{{ q.mode_url("") }}" {% if q.auto.is_empty() %}aria-current="true"{% endif %}>Alaprajzon</a>
+      <a href="{{ q.mode_url("1") }}" {% if !q.auto.is_empty() %}aria-current="true"{% endif %}>Automatikus</a>
+    </nav>
+    {% if !q.auto.is_empty() %}
+    <form method="get" action="/book" class="wishes">
+      {% for (name, value) in q.fields() %}{% if ["date", "start", "minutes", "building", "room"].contains(name) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
+      <input type="hidden" name="auto" value="go">
+      <fieldset><legend>Mi fontos neked?</legend>
+        <label><input type="checkbox" name="quiet" value="1" {% if !q.quiet.is_empty() %}checked{% endif %}> csendes zóna</label>
+        <label><input type="checkbox" name="power" value="1" {% if !q.power.is_empty() %}checked{% endif %}> konnektor</label>
+        <label><input type="checkbox" name="window" value="1" {% if !q.window.is_empty() %}checked{% endif %}> ablak mellett</label>
+        <label><input type="checkbox" name="any_room" value="1" {% if !q.any_room.is_empty() %}checked{% endif %}> bármelyik teremben</label>
+      </fieldset>
+      <button class="btn">Javaslat kérése</button>
+    </form>
+    {% endif %}
+
+    {% if let Some(s) = selected %}
+    <h3>{% if suggested.is_some() %}Javaslat{% else %}Kiválasztott hely{% endif %}: {{ s.label }}</h3>
+    {% if let Some(g) = suggested %}{% if g.wanted > 0 %}<p class="hint">{{ g.matched }}/{{ g.wanted }} igény teljesül{% if g.matched < g.wanted %} (legjobb részleges találat){% endif %}</p>{% endif %}{% endif %}
+    <dl class="kv">
+      <dt>Terem</dt><dd>{{ r.room.name }}</dd>
+      <dt>Dátum</dt><dd>{{ slot.date_hu() }}</dd>
+      <dt>Idő</dt><dd>{{ slot.start_hm() }}–{{ slot.end_hm() }}</dd>
+      <dt>Jellemzők</dt><dd>{{ s.feature_names().join(", ") }}{% if s.features.is_empty() %}nincs extra{% endif %}</dd>
+    </dl>
+    <form method="post" action="/reservations" hx-boost="false">
+      {% for (name, value) in q.fields() %}{% if name != "seat" && !value.is_empty() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
+      <input type="hidden" name="seat" value="{{ s.id }}">
+      <button class="btn primary wide">Lefoglalom</button>
+    </form>
+    {% else if q.auto == "go" %}
+    <p>Ebben az időszakban nincs szabad hely. Próbálj másik időpontot!</p>
+    {% else if q.auto.is_empty() %}
+    <p class="hint">Válassz egy szabad helyet az alaprajzon (billentyűzettel: Tab, majd Enter).</p>
+    {% endif %}
+  </aside>
+</div>
+{% endif %}
+</div>
 {% endblock %}

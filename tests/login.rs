@@ -66,7 +66,7 @@ async fn eduid_login_and_logout(db: PgPool) {
     );
 
     let page = browser.get_text("/book").await;
-    assert!(page.contains("Szia, Kiss Anna!"));
+    assert!(page.contains(">Kiss Anna</a>"));
     let (neptun, complete): (String, bool) =
         sqlx::query_as("SELECT neptun_code, profile_completed_at IS NOT NULL FROM users")
             .fetch_one(&db)
