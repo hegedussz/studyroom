@@ -9,6 +9,7 @@
 //! | [`rooms`] | termek, helyek, alaprajz, elérhetőség |
 //! | [`notify`] | e-mail outbox + háttérfolyamat |
 //! | [`admin`] | adminisztrációs funkciók |
+//! | [`slot`] | foglalási idősáv, időzóna-kezelés |
 //! | [`web`] | Axum router, handlerek, sablonok, hibakezelés |
 
 pub mod admin;
@@ -18,6 +19,7 @@ pub mod config;
 pub mod db;
 pub mod notify;
 pub mod rooms;
+pub mod slot;
 pub mod web;
 
 pub use web::app;

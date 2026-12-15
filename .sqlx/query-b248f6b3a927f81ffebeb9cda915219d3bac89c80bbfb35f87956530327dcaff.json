@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE reservations SET status = 'cancelled', cancelled_at = $3\n         WHERE id = $1 AND user_id = $2 AND status = 'confirmed' AND lower(period) > $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b248f6b3a927f81ffebeb9cda915219d3bac89c80bbfb35f87956530327dcaff"
+}

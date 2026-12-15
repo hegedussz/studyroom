@@ -9,12 +9,13 @@ publish = false
 anyhow = "1.0.105"
 askama = "0.16.1"
 axum = "0.8.9"
+jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system", "tzdb-bundle-always"] }
 openidconnect = "4.1.0"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "macros", "migrate", "uuid", "time"] }
 thiserror = "2.0.21"
-time = "0.3.55"
+time = { version = "0.3.55", features = ["macros", "parsing", "formatting"] }
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "signal", "net"] }
 tower-http = { version = "0.7.1", features = ["trace", "fs", "csrf"] }
 tower-sessions = { version = "0.15.0", default-features = false, features = ["axum-core"] }

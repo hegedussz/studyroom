@@ -5,7 +5,7 @@ use studyroom::{
     AppState,
     auth::{self, Oidc},
     config::Config,
-    db,
+    db, rooms,
 };
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
@@ -31,6 +31,9 @@ async fn serve() -> anyhow::Result<()> {
     let config = Config::from_env()?;
     let pool = db::connect(&config.database_url).await?;
     db::migrate(&pool).await?;
+    if config.demo_data {
+        rooms::seed_demo(&pool).await?;
+    }
 
     let app = studyroom::app(AppState {
         db: pool.clone(),

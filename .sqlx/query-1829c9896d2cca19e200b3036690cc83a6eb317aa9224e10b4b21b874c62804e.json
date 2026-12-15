@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.room_id, s.label, s.x, s.y, s.features,\n                  (NOT EXISTS (\n                      SELECT 1 FROM reservations v\n                      WHERE v.seat_id = s.id AND v.status = 'confirmed'\n                        AND v.period && tstzrange($1, $2))\n                   AND NOT EXISTS (\n                      SELECT 1 FROM closures c\n                      WHERE c.room_id = s.room_id AND (c.seat_id IS NULL OR c.seat_id = s.id)\n                        AND c.period && tstzrange($1, $2))) AS \"free!\"\n           FROM seats s\n           WHERE s.active\n           ORDER BY s.y, s.x",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seats",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "room_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seats",
+            "name": "room_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "seats",
+            "name": "label"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "x",
+        "type_info": "Float4",
+        "origin": {
+          "Table": {
+            "table": "seats",
+            "name": "x"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "y",
+        "type_info": "Float4",
+        "origin": {
+          "Table": {
+            "table": "seats",
+            "name": "y"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "features",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "seats",
+            "name": "features"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "free!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "1829c9896d2cca19e200b3036690cc83a6eb317aa9224e10b4b21b874c62804e"
+}

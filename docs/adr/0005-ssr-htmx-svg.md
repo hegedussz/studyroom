@@ -27,11 +27,11 @@ legyen-e.
 
 **Askama SSR + HTMX + inline SVG.**
 
-- Az alaprajz a szerveren generált `<svg>`: minden hely egy `<g role="button"
-  tabindex="0">` elem `hx-post` attribútummal; a színt a foglaltság
-  határozza meg (CSS-osztály).
-- A szűrő változásakor a HTMX csak az alaprajz-partialt cseréli
-  (`hx-get="/rooms/{id}/plan" hx-trigger="change"`).
+- Az alaprajz a szerveren generált `<svg>`: minden szabad hely egy `<a>`
+  hivatkozás, a foglalt hely nem az; a színt a foglaltság határozza meg (CSS-osztály).
+- A foglalási oldal teljes állapota (időpont, terem, hely, igények) az URL-ben
+  van (`GET /book?…`), így JavaScript nélkül is működik. A HTMX (`hx-boost`)
+  a szűrőnél és a teremlistánál a teljes újratöltést spórolja meg.
 - Ütközéskor (409) a szerver a friss alaprajzot küldi vissza.
 
 ## Következmények

@@ -1,6 +1,8 @@
 # Csak fejlesztéshez – a `docker compose up` automatikusan betölti.
 services:
   app:
+    environment:
+      DEMO_DATA: "true"
     ports:
       - "${APP_PORT:-8080}:8080"
 

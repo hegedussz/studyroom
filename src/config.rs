@@ -12,6 +12,8 @@ pub struct Config {
     /// `BIND_ADDR` – alapértelmezés: `0.0.0.0:8080`.
     pub bind_addr: SocketAddr,
     pub oidc: OidcConfig,
+    /// `DEMO_DATA=true` – üres adatbázisba mintatermeket tölt (fejlesztéshez).
+    pub demo_data: bool,
 }
 
 /// A Keycloak-kliens beállításai (ADR-0006).
@@ -67,6 +69,7 @@ impl Config {
             database_url,
             bind_addr,
             oidc,
+            demo_data: std::env::var("DEMO_DATA").is_ok_and(|v| v == "true"),
         })
     }
 }

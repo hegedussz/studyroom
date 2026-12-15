@@ -47,7 +47,7 @@ async fn google_user_must_complete_the_profile_before_booking(db: PgPool) {
     // Kar nélkül is menthető.
     let res = browser.post("/profile/complete", &VALID).await;
     assert_eq!(res.status(), 303, "{}", text(res).await);
-    assert!(browser.get_text("/book").await.contains("Szia, Kiss Anna!"));
+    assert!(browser.get_text("/book").await.contains(">Kiss Anna</a>"));
 
     let row: (String, Option<String>, i32, bool) =
         sqlx::query_as("SELECT neptun_code, faculty, reminder_minutes, neptun_verified FROM users")
