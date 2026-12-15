@@ -67,6 +67,7 @@ async fn only_admins_have_access(db: PgPool) {
         "/admin/rooms/new",
         "/admin/closures",
         "/admin/policy",
+        "/admin/stats",
     ] {
         assert_eq!(location(&guest.get(uri).await), "/");
         assert_eq!(
@@ -439,4 +440,64 @@ async fn policy_changes_apply_to_new_bookings(db: PgPool) {
         .await;
     assert_eq!(res.status(), 409);
     assert!(anna.get_text("/book").await.contains("Max. 2 nappal előre"));
+}
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn statistics_by_room_weekday_and_hour(db: PgPool) {
+    seed_demo(&db).await.unwrap();
+    let mut admin = admin(&db).await;
+    // 2026. november 2., hétfő 10:30–12:00 és 10:00–11:00 helyi idő; a lemondott nem számít.
+    sqlx::query(
+        "INSERT INTO reservations (seat_id, period, status, cancelled_at)
+         SELECT s.id, tstzrange(v.a, v.b), v.status, v.cancelled
+         FROM (VALUES
+             ('A1', '2026-11-02 09:30Z'::timestamptz, '2026-11-02 11:00Z'::timestamptz, 'completed', NULL::timestamptz),
+             ('A2', '2026-11-02 09:00Z', '2026-11-02 10:00Z', 'completed', NULL),
+             ('A3', '2026-11-02 09:00Z', '2026-11-02 10:00Z', 'cancelled', now()),
+             ('A4', '2026-11-03 09:00Z', '2026-11-03 10:00Z', 'completed', NULL)
+         ) AS v (label, a, b, status, cancelled) JOIN seats s ON s.label = v.label",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    let room: Uuid = sqlx::query_scalar("SELECT room_id FROM seats WHERE label = 'A1'")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+
+    // Egyetlen hétfő: 24 hely, 10–11 óra között 90 perc, 11–12 között 60 perc foglalt.
+    let url = format!("/admin/stats?from=2026-11-02&to=2026-11-02&room={room}");
+    let page = admin.get_text(&url).await;
+    assert!(page.contains("hétfő 10:00–11:00 · 6% foglalt"));
+    assert!(page.contains("hétfő 11:00–12:00 · 4% foglalt"));
+    assert!(page.contains("hétfő 12:00–13:00 · 0% foglalt"));
+    assert!(
+        page.contains("kedd 10:00–11:00 · zárva"),
+        "a tartományban nincs kedd"
+    );
+    assert!(page.contains("K-101 Csendes tanulószoba: 1% foglalt"));
+    assert!(
+        page.contains("<td>2</td><td>3</td>"),
+        "2 foglalás, 2,5 → 3 óra"
+    );
+
+    let week = admin
+        .get_text("/admin/stats?from=2026-11-02&to=2026-11-08")
+        .await;
+    assert!(week.contains("Minden terem:") && week.contains("<td>3</td><td>4</td>"));
+    assert!(
+        admin
+            .get_text("/admin/stats")
+            .await
+            .contains("class=\"heatmap\"")
+    );
+    for query in [
+        "from=2026-11-02",
+        "from=2026-11-02&to=2026-11-01",
+        "from=2020-01-01&to=2026-01-01",
+        "from=x&to=y",
+    ] {
+        let page = admin.get_text(&format!("/admin/stats?{query}")).await;
+        assert!(page.contains("role=\"alert\""), "{query}");
+    }
 }

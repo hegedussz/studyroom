@@ -7,6 +7,7 @@ pub mod closure;
 mod policy;
 mod routes;
 mod service;
+pub mod stats;
 
 pub use policy::BookingPolicy;
 pub use routes::routes;

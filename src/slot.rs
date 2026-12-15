@@ -32,7 +32,7 @@ impl Slot {
     /// `date`: ÉÉÉÉ-HH-NN, `start`: ÓÓ:PP – ahogy az űrlap küldi.
     pub fn parse(date: &str, start: &str, minutes: &str) -> Option<Self> {
         Some(Self {
-            date: Date::parse(date, format_description!("[year]-[month]-[day]")).ok()?,
+            date: parse_date(date)?,
             start: parse_hm(start)?,
             minutes: minutes.parse().ok().filter(|m| (1..=24 * 60).contains(m))?,
         })
@@ -110,8 +110,7 @@ pub fn iso(date: Date) -> String {
 /// ÉÉÉÉ-HH-NNTÓÓ:PP helyi idő, ahogy a `datetime-local` mező küldi.
 pub fn parse_local(at: &str) -> Option<OffsetDateTime> {
     let (date, time) = at.split_once('T')?;
-    let date = Date::parse(date, format_description!("[year]-[month]-[day]")).ok()?;
-    to_utc(date, parse_hm(time)?)
+    to_utc(parse_date(date)?, parse_hm(time)?)
 }
 
 pub fn duration_hu(minutes: i64) -> String {
@@ -120,6 +119,16 @@ pub fn duration_hu(minutes: i64) -> String {
         (h, 0) => format!("{h} óra"),
         (h, m) => format!("{h} óra {m} perc"),
     }
+}
+
+/// ÉÉÉÉ-HH-NN
+pub fn parse_date(date: &str) -> Option<Date> {
+    Date::parse(date, format_description!("[year]-[month]-[day]")).ok()
+}
+
+/// A helyi nap kezdete (Budapesten az éjfél minden napon létezik).
+pub fn day_start(date: Date) -> Option<OffsetDateTime> {
+    to_utc(date, Time::MIDNIGHT)
 }
 
 /// ÓÓ:PP

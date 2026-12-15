@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT room_id, weekday, opens, closes FROM opening_hours",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "room_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "opening_hours",
+            "name": "room_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "weekday",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "opening_hours",
+            "name": "weekday"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "opens",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "opening_hours",
+            "name": "opens"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "closes",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "opening_hours",
+            "name": "closes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a92cc0f5422e28b2a68156cf5ed2074e435fffa26eedc36a9891b1ac7239f931"
+}
