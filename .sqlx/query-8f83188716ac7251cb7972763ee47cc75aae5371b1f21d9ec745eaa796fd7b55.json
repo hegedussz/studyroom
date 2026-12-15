@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM email_jobs j USING reservations v\n         WHERE v.id = j.reservation_id AND upper(v.period) < $1::timestamptz - interval '6 months'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8f83188716ac7251cb7972763ee47cc75aae5371b1f21d9ec745eaa796fd7b55"
+}

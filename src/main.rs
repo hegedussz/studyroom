@@ -3,9 +3,11 @@ use std::sync::Arc;
 use anyhow::Context;
 use studyroom::{
     AppState,
-    auth::{self, Oidc},
+    auth::Oidc,
     config::Config,
-    db, rooms,
+    db, maintenance,
+    notify::{self, Mailer},
+    rooms,
 };
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
@@ -35,11 +37,14 @@ async fn serve() -> anyhow::Result<()> {
         rooms::seed_demo(&pool).await?;
     }
 
+    let mailer = Mailer::smtp(&config.smtp, config.oidc.base_url.clone())?;
+    tokio::spawn(notify::run(pool.clone(), mailer));
+    tokio::spawn(maintenance::run(pool.clone()));
+
     let app = studyroom::app(AppState {
-        db: pool.clone(),
+        db: pool,
         oidc: Arc::new(Oidc::new(config.oidc)?),
     });
-    tokio::spawn(auth::session::delete_expired(pool));
 
     let listener = TcpListener::bind(config.bind_addr)
         .await

@@ -5,7 +5,7 @@ use time::OffsetDateTime;
 
 use super::BookingPolicy;
 use crate::{
-    rooms,
+    notify, rooms,
     slot::{Slot, date_hu, hm, to_local},
 };
 
@@ -87,6 +87,7 @@ pub async fn reserve(
     )
     .fetch_one(&mut *tx)
     .await?;
+    notify::reservation_created(&mut tx, id, now).await?;
     tx.commit().await?;
     Ok(id)
 }
@@ -107,6 +108,7 @@ pub async fn cancel(
     id: Uuid,
     now: OffsetDateTime,
 ) -> sqlx::Result<Cancel> {
+    let mut tx = db.begin().await?;
     let done = sqlx::query!(
         "UPDATE reservations SET status = 'cancelled', cancelled_at = $3
          WHERE id = $1 AND user_id = $2 AND status = 'confirmed' AND lower(period) > $3",
@@ -114,10 +116,12 @@ pub async fn cancel(
         user_id,
         now
     )
-    .execute(db)
+    .execute(&mut *tx)
     .await?
     .rows_affected();
     if done == 1 {
+        notify::reservation_cancelled(&mut tx, id, now).await?;
+        tx.commit().await?;
         return Ok(Cancel::Done);
     }
     let exists = sqlx::query_scalar!(
@@ -125,7 +129,7 @@ pub async fn cancel(
         id,
         user_id
     )
-    .fetch_one(db)
+    .fetch_one(&mut *tx)
     .await?;
     Ok(if exists {
         Cancel::TooLate

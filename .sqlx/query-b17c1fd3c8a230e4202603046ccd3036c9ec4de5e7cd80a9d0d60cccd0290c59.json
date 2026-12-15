@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO email_jobs (user_id, reservation_id, kind, send_at)\n         SELECT u.id, v.id, 'reminder', lower(v.period) - make_interval(mins => u.reminder_minutes)\n         FROM reservations v JOIN users u ON u.id = v.user_id\n         WHERE (u.id = $1 OR v.id = $2)\n           AND v.status = 'confirmed' AND u.reminder_minutes > 0\n           AND lower(v.period) - make_interval(mins => u.reminder_minutes) > $3\n           AND NOT EXISTS (SELECT 1 FROM email_jobs j\n                           WHERE j.reservation_id = v.id AND j.kind = 'reminder')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b17c1fd3c8a230e4202603046ccd3036c9ec4de5e7cd80a9d0d60cccd0290c59"
+}

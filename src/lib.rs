@@ -7,6 +7,7 @@
 //! | [`auth`] | OIDC kliens, session, profilkiegészítés |
 //! | [`booking`] | foglalási logika, automatikus helyválasztás |
 //! | [`rooms`] | termek, helyek, alaprajz, elérhetőség |
+//! | [`maintenance`] | óránkénti karbantartás |
 //! | [`notify`] | e-mail outbox + háttérfolyamat |
 //! | [`admin`] | adminisztrációs funkciók |
 //! | [`slot`] | foglalási idősáv, időzóna-kezelés |
@@ -17,6 +18,7 @@ pub mod auth;
 pub mod booking;
 pub mod config;
 pub mod db;
+pub mod maintenance;
 pub mod notify;
 pub mod rooms;
 pub mod slot;

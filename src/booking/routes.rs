@@ -2,7 +2,7 @@ use askama::Template;
 use axum::{
     Form, Router,
     extract::{Path, Query, State},
-    http::StatusCode,
+    http::{StatusCode, header},
     middleware::from_fn_with_state,
     response::{Html, IntoResponse, Redirect, Response},
     routing::{get, post},
@@ -18,6 +18,7 @@ use super::{
 use crate::{
     AppState,
     auth::{User, require_complete_profile},
+    notify::{Details, calendar},
     rooms::{self, RoomAvailability, Seat},
     slot::{Slot, iso, to_local},
     web::{AppError, AppResult, render},
@@ -29,6 +30,7 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         .route("/book", get(book))
         .route("/reservations", get(mine).post(create))
         .route("/reservations/{id}/cancel", post(cancel))
+        .route("/reservations/{id}/foglalas.ics", get(ics))
         .route_layer(from_fn_with_state(state.clone(), require_complete_profile))
 }
 
@@ -284,6 +286,20 @@ async fn create(
     q.seat.clear();
     let page = book_page(&state, user, q, Some(err.to_string())).await?;
     Ok((status, page).into_response())
+}
+
+/// Naptárfájl; csak a foglalás tulajdonosának.
+async fn ics(
+    State(state): State<AppState>,
+    user: User,
+    Path(id): Path<Uuid>,
+) -> AppResult<Response> {
+    let details = Details::find(&state.db, id)
+        .await?
+        .filter(|d| d.email == user.email)
+        .ok_or(AppError::NotFound)?;
+    let headers = [(header::CONTENT_TYPE, "text/calendar; charset=utf-8")];
+    Ok((headers, calendar(&details, OffsetDateTime::now_utc())).into_response())
 }
 
 #[derive(Deserialize)]

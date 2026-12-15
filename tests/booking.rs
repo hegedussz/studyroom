@@ -226,6 +226,9 @@ async fn booking_through_the_pages(db: PgPool) {
         .fetch_one(&db)
         .await
         .unwrap();
+    let ics = format!("/reservations/{id}/foglalas.ics");
+    assert!(anna.get_text(&ics).await.starts_with("BEGIN:VCALENDAR"));
+    assert_eq!(bela.get(&ics).await.status(), 404);
     let uri = format!("/reservations/{id}/cancel");
     assert_eq!(bela.post(&uri, &[]).await.status(), 404);
     assert_eq!(anna.post(&uri, &[]).await.status(), 303);
