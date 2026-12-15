@@ -74,6 +74,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: shellcheck -S warning -s bash deploy/*.sh deploy/*/*.sh
-      - run: pipx install ansible-core==2.17.12
+      - run: pipx install --force ansible-core==2.17.12
       - run: ansible-playbook --syntax-check -i localhost, site.yml deploy.yml
         working-directory: deploy/ansible

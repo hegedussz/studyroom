@@ -59,7 +59,7 @@ jobs:
         with:
           ref: ${{ needs.verify.outputs.sha }}
           persist-credentials: false
-      - run: pipx install ansible-core==2.17.12
+      - run: pipx install --force ansible-core==2.17.12
       - name: SSH-kulcs
         env:
           KEY: ${{ secrets.DEPLOY_SSH_KEY }}

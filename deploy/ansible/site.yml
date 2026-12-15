@@ -61,7 +61,7 @@
 
     - name: A deploy kulcs (a korábbit lecseréli)
       ansible.builtin.copy:
-        content: "restrict {{ deploy_public_key }}\n"
+        content: "restrict,pty {{ deploy_public_key }}\n"
         dest: /home/deploy/.ssh/authorized_keys
         owner: deploy
         group: deploy
