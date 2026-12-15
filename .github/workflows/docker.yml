@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+  # PR-en csak építés, próbaindítás és vizsgálat, feltöltés nélkül
+  pull_request:
+    paths: [Dockerfile, .dockerignore, Cargo.lock, .github/workflows/docker.yml]
 
 permissions:
   contents: read
@@ -28,6 +31,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -43,11 +47,25 @@ jobs:
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
-          push: true
+          push: ${{ github.event_name != 'pull_request' }}
+          load: ${{ github.event_name == 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Próbaindítás (migráció, /healthz)
+        env:
+          IMAGE: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+        run: |
+          docker run -d --name db --network host -e POSTGRES_USER=studyroom \
+            -e POSTGRES_PASSWORD=studyroom postgres:16-alpine
+          timeout 60 sh -c 'until docker exec db pg_isready -h localhost -U studyroom; do sleep 1; done'
+          docker run -d --name app --network host --env-file .env.example "$IMAGE"
+          timeout 30 sh -c 'until docker exec app /app/studyroom healthcheck; do sleep 1; done' \
+            || { docker logs app; exit 1; }
+          curl -fsS http://localhost:8080/ | grep -q eduID
+          curl -fsS -o /dev/null http://localhost:8080/static/css/app.css
+          docker rm -f app db
       - name: Trivy image scan → SARIF
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
