@@ -2,9 +2,7 @@
 
 mod common;
 
-use axum::Router;
-use common::{Browser, FakeIdp, location, login, text};
-use serde_json::json;
+use common::{browser, location, text};
 use sqlx::{PgPool, types::Uuid};
 use studyroom::{
     booking::{BookingError, BookingPolicy, Cancel, cancel, find, reserve},
@@ -170,19 +168,6 @@ async fn cancelling_frees_the_seat(db: PgPool) {
     let mine = find(&db, anna, id).await.unwrap().unwrap();
     assert_eq!(mine.status_name(&now()), "Lemondva");
     assert!(find(&db, bela, id).await.unwrap().is_none());
-}
-
-/// Belépett felhasználó a mintatermekkel.
-async fn browser(db: &PgPool, sub: &str, neptun: &str) -> Browser {
-    let idp = FakeIdp::start().await;
-    let app: Router = studyroom::app(common::state(db.clone(), &idp.issuer));
-    let mut browser = Browser::new(app);
-    let claims = json!({
-        "sub": sub, "idp": "eduid", "email": format!("{sub}@example.hu"),
-        "display_name": "Kiss Anna", "neptun": neptun,
-    });
-    assert_eq!(login(&mut browser, &idp, claims).await.status(), 303);
-    browser
 }
 
 #[sqlx::test(migrator = "studyroom::db::MIGRATOR")]

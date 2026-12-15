@@ -3,6 +3,16 @@
 use jiff::{civil, tz::TimeZone};
 use time::{Date, Duration, OffsetDateTime, PrimitiveDateTime, Time, macros::format_description};
 
+pub const WEEKDAYS: [&str; 7] = [
+    "hétfő",
+    "kedd",
+    "szerda",
+    "csütörtök",
+    "péntek",
+    "szombat",
+    "vasárnap",
+];
+
 /// Egy nap helyi idő szerinti sávja.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Slot {
@@ -23,7 +33,7 @@ impl Slot {
     pub fn parse(date: &str, start: &str, minutes: &str) -> Option<Self> {
         Some(Self {
             date: Date::parse(date, format_description!("[year]-[month]-[day]")).ok()?,
-            start: Time::parse(start, format_description!("[hour]:[minute]")).ok()?,
+            start: parse_hm(start)?,
             minutes: minutes.parse().ok().filter(|m| (1..=24 * 60).contains(m))?,
         })
     }
@@ -97,6 +107,11 @@ pub fn iso(date: Date) -> String {
     )
 }
 
+/// ÓÓ:PP
+pub fn parse_hm(time: &str) -> Option<Time> {
+    Time::parse(time, format_description!("[hour]:[minute]")).ok()
+}
+
 pub fn hm(time: Time) -> String {
     format!("{:02}:{:02}", time.hour(), time.minute())
 }
@@ -116,20 +131,11 @@ pub fn date_hu(date: Date) -> String {
         "november",
         "december",
     ];
-    const DAYS: [&str; 7] = [
-        "hétfő",
-        "kedd",
-        "szerda",
-        "csütörtök",
-        "péntek",
-        "szombat",
-        "vasárnap",
-    ];
     format!(
         "{} {}., {}",
         MONTHS[usize::from(u8::from(date.month())) - 1],
         date.day(),
-        DAYS[usize::from(date.weekday().number_days_from_monday())]
+        WEEKDAYS[usize::from(date.weekday().number_days_from_monday())]
     )
 }
 

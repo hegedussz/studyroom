@@ -14,7 +14,7 @@ use tower_http::{csrf::CsrfLayer, services::ServeDir, trace::TraceLayer};
 pub use error::{AppError, AppResult};
 pub use pages::render;
 
-use crate::{AppState, auth, booking};
+use crate::{AppState, admin, auth, booking};
 
 /// A teljes alkalmazás routere.
 pub fn app(state: AppState) -> Router {
@@ -23,6 +23,7 @@ pub fn app(state: AppState) -> Router {
         .merge(pages::routes())
         .merge(auth::routes())
         .merge(booking::routes(&state))
+        .merge(admin::routes(&state))
         .layer(sessions)
         .layer(CsrfLayer::new()) // NFR-3: idegen oldalról nem küldhető űrlap
         .merge(health::routes())

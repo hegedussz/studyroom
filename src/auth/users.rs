@@ -69,6 +69,10 @@ impl User {
         self.provider == Provider::Eduid.as_str()
     }
 
+    pub fn is_admin(&self) -> bool {
+        self.role == "admin"
+    }
+
     pub fn is_profile_complete(&self) -> bool {
         self.profile_completed_at.is_some()
     }

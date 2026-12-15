@@ -224,3 +224,16 @@ pub async fn text(res: Response<Body>) -> String {
 pub fn location(res: &Response<Body>) -> String {
     res.headers()[header::LOCATION].to_str().unwrap().to_owned()
 }
+
+/// Belépett felhasználó hamis eduID-belépéssel.
+pub async fn browser(db: &PgPool, sub: &str, neptun: &str) -> Browser {
+    let idp = FakeIdp::start().await;
+    let app: Router = studyroom::app(state(db.clone(), &idp.issuer));
+    let mut browser = Browser::new(app);
+    let claims = json!({
+        "sub": sub, "idp": "eduid", "email": format!("{sub}@example.hu"),
+        "display_name": "Kiss Anna", "neptun": neptun,
+    });
+    assert_eq!(login(&mut browser, &idp, claims).await.status(), 303);
+    browser
+}
