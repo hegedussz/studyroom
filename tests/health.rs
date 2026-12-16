@@ -30,5 +30,21 @@ async fn index_renders(db: PgPool) {
 
     assert_eq!(res.status(), 200);
     let body = res.into_body().collect().await.unwrap().to_bytes();
-    assert!(std::str::from_utf8(&body).unwrap().contains("StudyRoom"));
+    let page = std::str::from_utf8(&body).unwrap();
+    assert!(page.contains("StudyRoom – kezdőlap"));
+    assert!(page.contains("rel=\"icon\" href=\"/static/img/mark.svg\""));
+}
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn logo_is_served_as_an_image(db: PgPool) {
+    let res = common::app(db)
+        .oneshot(
+            Request::get("/static/img/mark.svg")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 200);
+    assert_eq!(res.headers()["content-type"], "image/svg+xml");
 }

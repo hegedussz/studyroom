@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="static/img/logo-dark.svg">
+  <img src="static/img/logo.svg" alt="StudyRoom" width="320">
+</picture>
+
 # StudyRoom – tanulószoba- és helyfoglaló rendszer
 
 > Rendszerfejlesztés technológiája – féléves beadandó
