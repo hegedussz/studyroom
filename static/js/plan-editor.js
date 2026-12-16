@@ -327,8 +327,10 @@ function setSeatCount(i, count) {
   if (!more) return "";
   const room = roomFor(i, own, more);
   if (!room) {
+    let fits = more - 1;
+    while (fits && !roomFor(i, own, fits)) fits--;
     state.seats = JSON.parse(before);
-    return `Ehhez az asztalhoz nem fér el ${count} hely. Nagyítsd meg az asztalt, vagy húzd távolabb a többi elemtől!`;
+    return `Ehhez az asztalhoz nem fér el ${count} hely, most legfeljebb ${count - more + fits}. Nagyítsd meg az asztalt, vagy húzd távolabb a többi elemtől!`;
   }
   const features = own.length
     ? own[0].features.filter((f) => own.every((s) => s.features.includes(f))) : [];
@@ -728,6 +730,7 @@ $("panel").addEventListener("change", ({ target }) => {
   }
   commit();
   $("count-error").textContent = error;
+  delete $("count-error").dataset.seen;
 });
 
 codeField.addEventListener("change", () => {
@@ -746,7 +749,16 @@ codeField.addEventListener("change", () => {
 // Hibát a böngésző csak látható mezőhöz tud kiírni.
 codeField.addEventListener("invalid", () => { $("code").open = true; });
 
-$("plan-form").addEventListener("submit", () => { dirty = false; });
+$("plan-form").addEventListener("submit", (event) => {
+  // Az épp elutasított helyszám ne vesszen el szó nélkül; újabb kattintásra nélküle ment.
+  if ($("count-error").textContent && !$("count-error").dataset.seen) {
+    event.preventDefault();
+    $("count-error").dataset.seen = "1";
+    $("f-count").focus();
+    return;
+  }
+  dirty = false;
+});
 addEventListener("beforeunload", (event) => { if (dirty) event.preventDefault(); });
 
 canvas.setAttribute("tabindex", "-1");

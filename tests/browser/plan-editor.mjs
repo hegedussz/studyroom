@@ -131,7 +131,13 @@ assert.ok((await tableSeats()).every((s) => s.features.join() === "ethernet,usb"
 await setCount(6);
 assert.deepEqual((await tableSeats()).map((s) => s.features.join()), Array(6).fill("ethernet,usb"));
 await setCount(7);
-assert.match(await page.locator("#count-error").textContent(), /nem fér el 7 hely/);
+assert.match(await page.locator("#count-error").textContent(), /nem fér el 7 hely, most legfeljebb 6/);
+// Az elutasított szám után a Mentés megáll, és az üzenet látható marad.
+await count.fill("8");
+await button("Mentés").click();
+assert.equal(await count.evaluate((input) => input === document.activeElement), true);
+assert.match(await page.locator("#count-error").textContent(), /nem fér el 8 hely/);
+assert.doesNotMatch(page.url(), /saved/);
 assert.equal((await tableSeats()).length, 6);
 assert.equal(await count.inputValue(), "6");
 await setCount(4);
@@ -178,6 +184,8 @@ if (SCREENSHOT) await page.screenshot({ path: `${SCREENSHOT}-szerkeszto.png`, fu
 await save();
 assert.equal(await code(), drawn);
 assert.equal(await page.locator("#shapes .item").count(), drawn.split("\n").length);
+await page.locator('#shapes [aria-label="asztal"]').last().click();
+assert.equal(await count.inputValue(), "4", "a helyszám mentés után is megvan");
 const a1 = (await seats()).find((s) => s.label === "A1");
 assert.deepEqual([a1.x, a1.y, a1.features], [400, 300, ["power"]]);
 

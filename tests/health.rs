@@ -47,4 +47,5 @@ async fn logo_is_served_as_an_image(db: PgPool) {
         .unwrap();
     assert_eq!(res.status(), 200);
     assert_eq!(res.headers()["content-type"], "image/svg+xml");
+    assert_eq!(res.headers()["cache-control"], "no-cache");
 }
