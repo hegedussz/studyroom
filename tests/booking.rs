@@ -252,3 +252,131 @@ async fn automatic_suggestion_and_invalid_input(db: PgPool) {
         "múltbeli sávban nincs szabad hely"
     );
 }
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn own_reservations_are_private_and_empty_lists_work(db: PgPool) {
+    seed_demo(&db).await.unwrap();
+
+    let mut anna = browser(&db, "anna", "ABC123").await;
+    let mut bela = browser(&db, "bela", "XYZ789").await;
+
+    // Kezdetben mindkét foglalási lista üres.
+    let res = anna.get("/reservations").await;
+    assert_eq!(res.status(), 200);
+    let page = text(res).await;
+
+    assert!(page.contains("Saját foglalások"));
+    assert!(page.contains("Közelgő foglalások"));
+    assert!(page.contains("Korábbi foglalások"));
+    assert!(page.contains("Nincs aktív foglalásod."));
+    assert!(page.contains("Nincsenek korábbi foglalásaid."));
+
+    // Anna létrehoz egy foglalást.
+    let a1 = seat(&db, "A1").await.to_string();
+    let date = slot(1, "10:00", "60").date_iso();
+
+    let form = [
+        ("date", date.as_str()),
+        ("start", "10:00"),
+        ("minutes", "60"),
+        ("seat", a1.as_str()),
+    ];
+
+    let res = anna.post("/reservations", &form).await;
+    assert_eq!(res.status(), 303);
+    let shown = location(&res);
+
+    // Anna látja a saját foglalását.
+    let page = anna.get_text("/reservations").await;
+    assert!(page.contains(&format!("href=\"{shown}\"")));
+    assert!(!page.contains("Nincs aktív foglalásod."));
+    assert!(page.contains("Nincsenek korábbi foglalásaid."));
+
+    // Béla nem láthatja Anna foglalását.
+    let page = bela.get_text("/reservations").await;
+    assert!(!page.contains(&format!("href=\"{shown}\"")));
+    assert!(page.contains("Nincs aktív foglalásod."));
+    assert!(page.contains("Nincsenek korábbi foglalásaid."));
+}
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn own_reservations_are_grouped_correctly(db: PgPool) {
+    seed_demo(&db).await.unwrap();
+
+    let mut anna = browser(&db, "anna", "ABC123").await;
+
+    let anna_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM users WHERE provider = 'eduid' AND external_subject = $1",
+    )
+    .bind("anna")
+    .fetch_one(&db)
+    .await
+    .unwrap();
+
+    let a1 = seat(&db, "A1").await;
+
+    // Közelgő, aktív foglalás.
+    let upcoming_id = book(&db, anna_id, a1, &slot(1, "10:00", "60"))
+        .await
+        .unwrap();
+
+    // Múltbeli, már lejárt foglalás.
+    let past_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO reservations (user_id, seat_id, period, status)
+         VALUES ($1, $2, tstzrange($3, $4), 'confirmed')
+         RETURNING id",
+    )
+    .bind(anna_id)
+    .bind(a1)
+    .bind(now() - Duration::days(2))
+    .bind(now() - Duration::days(2) + Duration::hours(1))
+    .fetch_one(&db)
+    .await
+    .unwrap();
+
+    // Jövőbeli, de lemondott foglalás.
+    let cancelled_id = book(&db, anna_id, a1, &slot(1, "12:00", "60"))
+        .await
+        .unwrap();
+
+    assert_eq!(
+        cancel(&db, anna_id, cancelled_id, now()).await.unwrap(),
+        Cancel::Done
+    );
+
+    // A saját foglalások oldalának lekérése.
+    let res = anna.get("/reservations").await;
+    assert_eq!(res.status(), 200);
+    let page = text(res).await;
+
+    // A két lista elkülönítése a HTML-ben.
+    let (_, lists) = page.split_once("<h2>Közelgő foglalások</h2>").unwrap();
+
+    let (upcoming, previous) = lists.split_once("<h2>Korábbi foglalások</h2>").unwrap();
+
+    let upcoming_link = format!("href=\"/reservations/{upcoming_id}\"");
+    let past_link = format!("href=\"/reservations/{past_id}\"");
+    let cancelled_link = format!("href=\"/reservations/{cancelled_id}\"");
+
+    // A közelgő listában csak az aktív foglalás szerepel.
+    assert!(upcoming.contains(&upcoming_link));
+    assert!(!upcoming.contains(&past_link));
+    assert!(!upcoming.contains(&cancelled_link));
+    assert!(upcoming.contains("<dd>Aktív</dd>"));
+
+    // A korábbi listában a lejárt és a lemondott foglalás szerepel.
+    assert!(!previous.contains(&upcoming_link));
+    assert!(previous.contains(&past_link));
+    assert!(previous.contains(&cancelled_link));
+    assert!(previous.contains("<dd>Teljesült</dd>"));
+    assert!(previous.contains("<dd>Lemondva</dd>"));
+}
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn own_reservations_require_login(db: PgPool) {
+    let mut browser = common::Browser::new(common::app(db));
+
+    let res = browser.get("/reservations").await;
+
+    assert_eq!(location(&res), "/");
+}

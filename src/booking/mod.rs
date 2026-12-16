@@ -11,4 +11,4 @@ pub mod stats;
 
 pub use policy::BookingPolicy;
 pub use routes::routes;
-pub use service::{BookingError, Cancel, Reservation, cancel, find, reserve};
+pub use service::{BookingError, Cancel, Reservation, cancel, find, list_own, reserve};

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Saját foglalások – StudyRoom{% endblock %}
+
+{% block account %}{% include "_account.html" %}{% endblock %}
+
+{% block content %}
+<h1>Saját foglalások</h1>
+
+<h2>Közelgő foglalások</h2>
+
+{% if upcoming.is_empty() %}
+<p class="hint">Nincs aktív foglalásod.</p>
+{% else %}
+{% for r in upcoming %}
+<dl class="kv">
+    <dt>Terem</dt><dd>{{ r.room }}</dd>
+    <dt>Hely</dt><dd>{{ r.seat }}</dd>
+    <dt>Időpont</dt><dd>{{ r.when() }}</dd>
+    <dt>Állapot</dt><dd>{{ r.status_name(now) }}</dd>
+</dl>
+<p><a href="/reservations/{{ r.id }}">Részletek</a></p>
+{% endfor %}
+{% endif %}
+
+<h2>Korábbi foglalások</h2>
+
+{% if previous.is_empty() %}
+<p class="hint">Nincsenek korábbi foglalásaid.</p>
+{% else %}
+{% for r in previous %}
+<dl class="kv">
+    <dt>Terem</dt><dd>{{ r.room }}</dd>
+    <dt>Hely</dt><dd>{{ r.seat }}</dd>
+    <dt>Időpont</dt><dd>{{ r.when() }}</dd>
+    <dt>Állapot</dt><dd>{{ r.status_name(now) }}</dd>
+</dl>
+<p><a href="/reservations/{{ r.id }}">Részletek</a></p>
+{% endfor %}
+{% endif %}
+
+<p><a href="/book">Új foglalás</a></p>
+{% endblock %}

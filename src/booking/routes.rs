@@ -13,7 +13,7 @@ use time::{Duration, OffsetDateTime};
 
 use super::{
     BookingError, BookingPolicy, Cancel, Reservation, allocator, cancel as cancel_reservation,
-    find, reserve,
+    find, list_own, reserve,
 };
 use crate::{
     AppState,
@@ -28,7 +28,7 @@ use crate::{
 pub fn routes(state: &AppState) -> Router<AppState> {
     Router::new()
         .route("/book", get(book))
-        .route("/reservations", post(create))
+        .route("/reservations", get(my_reservations).post(create))
         .route("/reservations/{id}", get(show))
         .route("/reservations/{id}/cancel", post(cancel))
         .route("/reservations/{id}/foglalas.ics", get(ics))
@@ -331,4 +331,32 @@ async fn cancel(
             "Ez a foglalás már elkezdődött, vagy korábban lemondtad.".into(),
         )),
     }
+}
+
+#[derive(Template)]
+#[template(path = "reservations.html")]
+struct ReservationsTemplate {
+    user: User,
+    now: OffsetDateTime,
+    upcoming: Vec<Reservation>,
+    previous: Vec<Reservation>,
+}
+
+/// A bejelentkezett felhasználó saját foglalásai (US-14).
+async fn my_reservations(State(state): State<AppState>, user: User) -> AppResult<Html<String>> {
+    let now = OffsetDateTime::now_utc();
+    let reservations = list_own(&state.db, user.id).await?;
+
+    let (upcoming, mut previous): (Vec<_>, Vec<_>) = reservations
+        .into_iter()
+        .partition(|r| r.status == "confirmed" && r.end > now);
+
+    previous.reverse();
+
+    render(&ReservationsTemplate {
+        user,
+        now,
+        upcoming,
+        previous,
+    })
 }

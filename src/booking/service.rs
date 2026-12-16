@@ -210,3 +210,20 @@ pub async fn find(db: &PgPool, user_id: Uuid, id: Uuid) -> sqlx::Result<Option<R
     .fetch_optional(db)
     .await
 }
+
+/// A felhasználó összes saját foglalásának lekérdezése (US-14).
+pub async fn list_own(db: &PgPool, user_id: Uuid) -> sqlx::Result<Vec<Reservation>> {
+    sqlx::query_as!(
+        Reservation,
+        r#"SELECT v.id, r.name AS room, s.label AS seat, v.status,
+                  lower(v.period) AS "start!", upper(v.period) AS "end!"
+           FROM reservations v
+           JOIN seats s ON s.id = v.seat_id
+           JOIN rooms r ON r.id = s.room_id
+           WHERE v.user_id = $1
+           ORDER BY lower(v.period) ASC, v.id ASC"#,
+        user_id
+    )
+    .fetch_all(db)
+    .await
+}
