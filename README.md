@@ -83,12 +83,12 @@ cargo run            # http://localhost:8080, healthcheck: /healthz
 cargo test           # a #[sqlx::test] tesztek a DATABASE_URL-t használják
 ```
 
-Az alaprajz-szerkesztő böngészős tesztjéhez Node és Chrome is kell (más helyen
+A böngészős tesztekhez (alaprajz-szerkesztő, megjelenés) Node és Chrome is kell (más helyen
 lévő böngésző: `CHROME=/útvonal`):
 
 ```bash
 npm ci --prefix tests/browser
-cargo test --test plan_editor -- --ignored
+cargo test --test browser -- --ignored
 ```
 
 A `DEMO_DATA=true` üres adatbázisba betölti a prototípus három termét.

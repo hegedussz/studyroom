@@ -2,20 +2,24 @@
 
 {% block title %}Foglalás – StudyRoom{% endblock %}
 
-{% block account %}{% include "_account.html" %}{% endblock %}
+{% block account %}{% let section = "book" %}{% include "_account.html" %}{% endblock %}
 
 {% block content %}
 <h1>Foglalás</h1>
+<div class="card narrow">
 <dl class="kv">
-  <dt>Állapot</dt><dd>{{ r.status_name(now) }}</dd>
+  <dt>Állapot</dt><dd><span class="badge{% if r.can_cancel(now) %} good{% endif %}">{{ r.status_name(now) }}</span></dd>
   <dt>Terem</dt><dd>{{ r.room }}</dd>
   <dt>Hely</dt><dd>{{ r.seat }}</dd>
   <dt>Időpont</dt><dd>{{ r.when() }}</dd>
 </dl>
 {% if r.can_cancel(now) %}
-<form method="post" action="/reservations/{{ r.id }}/cancel"><button class="btn">Lemondás</button></form>
-<p><a href="/reservations/{{ r.id }}/foglalas.ics">Naptárba mentés</a></p>
+<div class="actions">
+  <a class="btn primary" href="/reservations/{{ r.id }}/foglalas.ics">Naptárba mentés</a>
+  <form method="post" action="/reservations/{{ r.id }}/cancel"><button class="btn">Lemondás</button></form>
+</div>
 <p class="hint">Lemondani a kezdés előtt bármikor tudsz.</p>
 {% endif %}
+</div>
 <p><a href="/book">Új foglalás</a></p>
 {% endblock %}

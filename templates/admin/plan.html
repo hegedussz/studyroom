@@ -2,7 +2,7 @@
 
 {% block title %}Alaprajz – StudyRoom{% endblock %}
 {% block head %}<script src="/static/js/plan-editor.js" defer></script>{% endblock %}
-{% block account %}{% include "_account.html" %}{% endblock %}
+{% block account %}{% let section = "admin" %}{% include "_account.html" %}{% endblock %}
 
 {% block content %}
 <h1>{{ room_name }} – alaprajz és helyek</h1>

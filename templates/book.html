@@ -4,14 +4,14 @@
 {% block head %}<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}'>
   <script src="/static/htmx.min.js" defer></script>{% endblock %}
 
-{% block account %}{% include "_account.html" %}{% endblock %}
+{% block account %}{% let section = "book" %}{% include "_account.html" %}{% endblock %}
 
 {% block content %}
 <h1>Helyfoglalás</h1>
 {% if let Some(error) = error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 
 <div hx-boost="true" hx-swap="innerHTML show:none">
-<form class="filters" method="get" action="/book">
+<form class="filters card" method="get" action="/book">
   <div><label for="date">Dátum</label>
     <input id="date" type="date" name="date" value="{{ q.date }}" min="{{ min_date }}" max="{{ max_date }}" required></div>
   <div><label for="start">Kezdés</label>
@@ -25,6 +25,7 @@
   <p class="hint">Max. {{ policy.max_days_ahead }} nappal előre · {{ policy.grid_minutes }} perces rács</p>
 </form>
 
+<h2>Termek</h2>
 <ul class="rooms">
   {% for r in rooms %}
   <li><a id="room-{{ r.room.id }}" class="room" href="{{ q.room_url(r.room.id) }}" {% if self.is_current(r) %}aria-current="true"{% endif %}>
