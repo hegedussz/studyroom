@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Foglalási szabályok – StudyRoom{% endblock %}
-{% block account %}{% include "_account.html" %}{% endblock %}
+{% block account %}{% let section = "admin" %}{% include "_account.html" %}{% endblock %}
 
 {% block content %}
 <h1>Foglalási szabályok</h1>

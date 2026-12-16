@@ -1,19 +1,24 @@
 <!DOCTYPE html>
 <html lang="hu">
-<body style="font-family:sans-serif;line-height:1.5;color:#1d2330">
-  <p>Kedves {{ d.full_name }}!</p>
-  <p>{{ intro }}</p>
-  <table cellpadding="4">
-    <tr><td><b>Terem</b></td><td>{{ d.room }} ({{ d.place() }})</td></tr>
-    <tr><td><b>Hely</b></td><td>{{ d.seat }}</td></tr>
-    <tr><td><b>Időpont</b></td><td>{{ d.when() }}</td></tr>
-    {% if let Some(note) = note %}<tr><td><b>Indok</b></td><td>{{ note }}</td></tr>{% endif %}
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light">
+</head>
+<body style="margin:0;padding:24px 12px;background:#f3f6fa;color:#16202e;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5">
+  <table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;border:1px solid #d3dbe5;background:#ffffff">
+    <tr><td style="padding:16px 24px;background:#1f5fbf;color:#ffffff;font-size:20px;font-weight:bold">StudyRoom</td></tr>
+    <tr><td style="padding:24px">
+      <p style="margin:0 0 12px">Kedves {{ d.full_name }}!</p>
+      <p style="margin:0 0 16px">{{ intro }}</p>
+      <table cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 20px;background:#f3f6fa">
+        <tr><td style="padding:8px 12px;color:#526071" width="90">Terem</td><td style="padding:8px 12px">{{ d.room }} ({{ d.place() }})</td></tr>
+        <tr><td style="padding:8px 12px;color:#526071">Hely</td><td style="padding:8px 12px"><b>{{ d.seat }}</b></td></tr>
+        <tr><td style="padding:8px 12px;color:#526071">Időpont</td><td style="padding:8px 12px"><b>{{ d.when() }}</b></td></tr>
+        {% if let Some(note) = note %}<tr><td style="padding:8px 12px;color:#526071">Indok</td><td style="padding:8px 12px">{{ note }}</td></tr>{% endif %}
+      </table>
+      <p style="margin:0 0 16px"><a href="{{ url }}" style="display:inline-block;padding:10px 20px;border-radius:8px;background:#1f5fbf;color:#ffffff;font-weight:bold;text-decoration:none">{% if active %}Foglalás megtekintése vagy lemondása{% else %}Új foglalás{% endif %}</a></p>
+      {% if active %}<p style="margin:0;color:#526071;font-size:14px">Ha nem tudsz eljönni, kérjük, mondd le a foglalást, hogy más használhassa a helyet.</p>{% endif %}
+    </td></tr>
   </table>
-  {% if active %}
-  <p><a href="{{ url }}">Foglalás megtekintése vagy lemondása</a></p>
-  <p>Ha nem tudsz eljönni, kérjük, mondd le a foglalást, hogy más használhassa a helyet.</p>
-  {% else %}
-  <p><a href="{{ url }}">Új foglalás</a></p>
-  {% endif %}
 </body>
 </html>

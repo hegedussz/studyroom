@@ -1,4 +1,4 @@
-// A tests/plan_editor.rs indítja, egy mintatermekkel feltöltött kiszolgálóval.
+// A tests/browser.rs indítja, egy mintatermekkel feltöltött kiszolgálóval.
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 

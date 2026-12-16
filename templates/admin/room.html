@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Terem szerkesztése – StudyRoom{% endblock %}
-{% block account %}{% include "_account.html" %}{% endblock %}
+{% block account %}{% let section = "admin" %}{% include "_account.html" %}{% endblock %}
 
 {% block content %}
 <h1>{% if id.is_some() %}Terem szerkesztése{% else %}Új terem{% endif %}</h1>

@@ -1,13 +1,42 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="login">
-  <h1>StudyRoom</h1>
-  <p>Foglalj helyet a tanulószobákban – pár kattintással.</p>
-  {% for p in providers %}
-  <p><a class="btn wide{% if loop.first %} primary{% endif %}" href="/login?idp={{ p.as_str() }}">{{ p.login_label() }}</a></p>
-  {% else %}
-  <p class="hint">A belépés még nincs beállítva.</p>
-  {% endfor %}
-</div>
+<section class="hero">
+  <div>
+    <h1>Találj szabad helyet a tanuláshoz</h1>
+    <p>A StudyRoomban előre lefoglalhatod a helyed az egyetem tanulószobáiban: megnézed az alaprajzon, mi szabad, és kiválasztod, hová ülsz.</p>
+    <div class="login">
+      {% for p in providers %}
+      <a class="btn{% if loop.first %} primary{% endif %}" href="/login?idp={{ p.as_str() }}">{{ p.login_label() }}</a>
+      {% else %}
+      <p class="hint">A belépés még nincs beállítva.</p>
+      {% endfor %}
+    </div>
+  </div>
+  <svg class="plan" viewBox="0 0 680 320" aria-hidden="true">
+    <rect x="10" y="10" width="660" height="300" rx="6" class="wall"/>
+    <rect x="500" y="30" width="150" height="260" class="zone"/>
+    <line x1="10" y1="50" x2="10" y2="270" class="window"/>
+    <rect x="75" y="138" width="110" height="34" rx="6" class="table"/>
+    <rect x="305" y="138" width="110" height="34" rx="6" class="table"/>
+    <g class="seat"><rect x="80" y="94" width="40" height="32" rx="6"/><text x="100" y="114" text-anchor="middle">A1</text></g>
+    <g class="seat taken"><rect x="140" y="94" width="40" height="32" rx="6"/><text x="160" y="114" text-anchor="middle">A2</text></g>
+    <g class="seat taken"><rect x="80" y="184" width="40" height="32" rx="6"/><text x="100" y="204" text-anchor="middle">A3</text></g>
+    <g class="seat"><rect x="140" y="184" width="40" height="32" rx="6"/><text x="160" y="204" text-anchor="middle">A4</text></g>
+    <g class="seat"><rect x="310" y="94" width="40" height="32" rx="6"/><text x="330" y="114" text-anchor="middle">B1</text></g>
+    <g class="seat"><rect x="370" y="94" width="40" height="32" rx="6"/><text x="390" y="114" text-anchor="middle">B2</text></g>
+    <g class="seat selected"><rect x="310" y="184" width="40" height="32" rx="6"/><text x="330" y="204" text-anchor="middle">B3</text></g>
+    <g class="seat taken"><rect x="370" y="184" width="40" height="32" rx="6"/><text x="390" y="204" text-anchor="middle">B4</text></g>
+    <g class="seat"><rect x="560" y="54" width="40" height="32" rx="6"/><text x="580" y="74" text-anchor="middle">C1</text></g>
+    <g class="seat taken"><rect x="560" y="114" width="40" height="32" rx="6"/><text x="580" y="134" text-anchor="middle">C2</text></g>
+    <g class="seat"><rect x="560" y="174" width="40" height="32" rx="6"/><text x="580" y="194" text-anchor="middle">C3</text></g>
+    <g class="seat"><rect x="560" y="234" width="40" height="32" rx="6"/><text x="580" y="254" text-anchor="middle">C4</text></g>
+  </svg>
+</section>
+
+<ol class="steps">
+  <li class="card"><h2>Mikor és hol?</h2><p>Add meg az időpontot, és nézd meg, melyik teremben hány szabad hely van.</p></li>
+  <li class="card"><h2>Válassz helyet</h2><p>Kattints egy szabad helyre az alaprajzon, vagy kérj javaslatot: csendes zóna, konnektor, ablak mellett.</p></li>
+  <li class="card"><h2>Gyere tanulni</h2><p>A visszaigazolás e-mailben érkezik, a kezdés előtt pedig emlékeztetőt kapsz. Ha nem tudsz jönni, lemondhatod.</p></li>
+</ol>
 {% endblock %}

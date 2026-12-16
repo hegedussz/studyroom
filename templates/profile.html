@@ -6,7 +6,7 @@
 
 {% block title %}Profil – StudyRoom{% endblock %}
 
-{% block account %}{% include "_account.html" %}{% endblock %}
+{% block account %}{% let section = "profile" %}{% include "_account.html" %}{% endblock %}
 
 {% block content %}
 {% if user.is_profile_complete() %}
