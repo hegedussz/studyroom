@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}StudyRoom{% endblock %}</title>
+  <link rel="icon" href="/static/img/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/css/app.css">
   {% block head %}{% endblock %}
 </head>
 <body>
   <header class="topbar">
-    <a href="/" class="brand">StudyRoom</a>
+    <a href="/" class="brand" aria-label="StudyRoom – kezdőlap"><img src="/static/img/mark.svg" alt="" width="32" height="32">
+      <svg viewBox="-2 14 240 44" width="131" height="24" aria-hidden="true"><path d="M16 18H7a7 7 0 0 0 0 14h3a7 7 0 0 1 0 14H1M27 19v21a6 6 0 0 0 6 6h1M22 26h12M42 26v12a8 8 0 0 0 16 0M58 26v20M87 36a10 10 0 1 1-20 0a10 10 0 1 1 20 0M87 18v28M96 26v10a8 8 0 0 0 16 0M112 26v21a8 8 0 0 1-8 8h-5M122 46V18h9a8 8 0 0 1 0 16h-9M130 34l10 12M168 36a10 10 0 1 1-20 0a10 10 0 1 1 20 0M196 36a10 10 0 1 1-20 0a10 10 0 1 1 20 0M205 26v20M205 34a7.5 8 0 0 1 15 0v12M220 34a7.5 8 0 0 1 15 0v12"/></svg></a>
     {% block account %}{% endblock %}
   </header>
   <main>

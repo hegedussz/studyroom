@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" role="img" aria-label="StudyRoom">
+  <rect width="64" height="64" rx="14" fill="#1f5fbf"/>
+  <path fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" d="M34 16H25a8 8 0 0 0 0 16h14a8 8 0 0 1 0 16H18"/>
+  <circle cx="46" cy="16" r="5.5" fill="#6ee7a0"/>
+  <path fill="none" stroke="#eef2f7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" transform="translate(80)" d="M16 18H7a7 7 0 0 0 0 14h3a7 7 0 0 1 0 14H1M27 19v21a6 6 0 0 0 6 6h1M22 26h12M42 26v12a8 8 0 0 0 16 0M58 26v20M87 36a10 10 0 1 1-20 0a10 10 0 1 1 20 0M87 18v28M96 26v10a8 8 0 0 0 16 0M112 26v21a8 8 0 0 1-8 8h-5M122 46V18h9a8 8 0 0 1 0 16h-9M130 34l10 12M168 36a10 10 0 1 1-20 0a10 10 0 1 1 20 0M196 36a10 10 0 1 1-20 0a10 10 0 1 1 20 0M205 26v20M205 34a7.5 8 0 0 1 15 0v12M220 34a7.5 8 0 0 1 15 0v12"/>
+</svg>
