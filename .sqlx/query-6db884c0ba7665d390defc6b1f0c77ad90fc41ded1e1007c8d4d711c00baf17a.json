@@ -1,15 +1,14 @@
 {
   "db_name": "PostgreSQL",
-  "query": "DELETE FROM seats WHERE id = $1 AND room_id = $2",
+  "query": "DELETE FROM seats WHERE id = $1",
   "describe": {
     "columns": [],
     "parameters": {
       "Left": [
-        "Uuid",
         "Uuid"
       ]
     },
     "nullable": []
   },
-  "hash": "babc624f83c622b7bf5235dfd8088f18cea1d44333cb57935e798e5a208e2ed8"
+  "hash": "6db884c0ba7665d390defc6b1f0c77ad90fc41ded1e1007c8d4d711c00baf17a"
 }

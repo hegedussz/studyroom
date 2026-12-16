@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, label, x, y, features, active FROM seats\n         WHERE room_id = $1 ORDER BY y, x, label",
+  "query": "SELECT id, label, x, y, features, active,\n                  EXISTS (SELECT 1 FROM reservations v WHERE v.seat_id = s.id) AS \"reserved!\"\n           FROM seats s WHERE room_id = $1 ORDER BY y, x, label",
   "describe": {
     "columns": [
       {
@@ -68,6 +68,12 @@
             "name": "active"
           }
         }
+      },
+      {
+        "ordinal": 6,
+        "name": "reserved!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -81,8 +87,9 @@
       false,
       false,
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "f0248f60ba4de4a370eef83edd65a5948781b46d32e1992a69c83c2466b17871"
+  "hash": "2091976e02159e17928d32fb6c542938439f1a643db174d7f81868172a318cca"
 }

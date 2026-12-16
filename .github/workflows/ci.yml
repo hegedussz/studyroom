@@ -68,6 +68,9 @@ jobs:
         env:
           SQLX_OFFLINE: "false"
       - run: cargo test --all-targets
+      # A runneren van Chrome és Node.
+      - run: npm ci --prefix tests/browser
+      - run: cargo test --test browser -- --ignored
 
   deploy-lint:
     runs-on: ubuntu-latest

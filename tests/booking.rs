@@ -362,14 +362,14 @@ async fn own_reservations_are_grouped_correctly(db: PgPool) {
     assert!(upcoming.contains(&upcoming_link));
     assert!(!upcoming.contains(&past_link));
     assert!(!upcoming.contains(&cancelled_link));
-    assert!(upcoming.contains("<dd>Aktív</dd>"));
+    assert!(upcoming.contains("<dd><span class=\"badge good\">Aktív</span></dd>"));
 
     // A korábbi listában a lejárt és a lemondott foglalás szerepel.
     assert!(!previous.contains(&upcoming_link));
     assert!(previous.contains(&past_link));
     assert!(previous.contains(&cancelled_link));
-    assert!(previous.contains("<dd>Teljesült</dd>"));
-    assert!(previous.contains("<dd>Lemondva</dd>"));
+    assert!(previous.contains("<dd><span class=\"badge\">Teljesült</span></dd>"));
+    assert!(previous.contains("<dd><span class=\"badge\">Lemondva</span></dd>"));
 }
 
 #[sqlx::test(migrator = "studyroom::db::MIGRATOR")]

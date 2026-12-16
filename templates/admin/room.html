@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
 {% block title %}Terem szerkesztése – StudyRoom{% endblock %}
-{% block account %}{% include "_account.html" %}{% endblock %}
+{% block account %}{% let section = "admin" %}{% include "_account.html" %}{% endblock %}
 
 {% block content %}
 <h1>{% if id.is_some() %}Terem szerkesztése{% else %}Új terem{% endif %}</h1>
 {% let tab = "rooms" %}{% include "admin/_nav.html" %}
 {% if !errors.is_empty() %}<ul class="alert" role="alert">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-{% if let Some(id) = id %}<p><a href="/admin/rooms/{{ id }}/seats">Helyek szerkesztése az alaprajzon</a></p>{% endif %}
+{% if let Some(id) = id %}<p><a href="/admin/rooms/{{ id }}/plan">Alaprajz és helyek szerkesztése</a></p>{% endif %}
 
 <form class="form wide" method="post">
   <div><label for="name">Név</label>
@@ -26,18 +26,8 @@
     {% endfor %}
   </fieldset>
 
-  <div><label for="plan">Alaprajz (SVG-elemek 720 × 400-as területen)</label>
-    <textarea id="plan" name="plan" rows="8" spellcheck="false" aria-describedby="plan-help">{{ form.plan }}</textarea>
-    <details id="plan-help"><summary>Használható elemek</summary>
-      <p>A bal felső sarok a 0, 0 pont. A <code>class</code> adja a kinézetet: <code>wall</code> fal, <code>window</code> ablak, <code>table</code> asztal, <code>zone</code> színezett terület. A helyeket nem itt, hanem a következő lépésben kell felvenni.</p>
-      <pre>&lt;rect x="10" y="10" width="700" height="380" class="wall"/&gt;
-&lt;line x1="10" y1="40" x2="10" y2="360" class="window"/&gt;
-&lt;circle cx="200" cy="150" r="30" class="table"/&gt;
-&lt;text x="608" y="380"&gt;bejárat&lt;/text&gt;</pre>
-    </details></div>
-
   <label><input type="checkbox" name="active" value="1" {% if form.active.is_some() %}checked{% endif %}>
     Aktív (foglalható). Kikapcsolva új foglalás nem indítható, a meglévők érvényben maradnak.</label>
-  <button class="btn primary">Mentés</button>
+  <button class="btn primary">{% if id.is_some() %}Mentés{% else %}Mentés és tovább az alaprajzhoz{% endif %}</button>
 </form>
 {% endblock %}

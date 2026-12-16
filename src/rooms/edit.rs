@@ -1,6 +1,12 @@
 //! Termek és helyek szerkesztése (US-30, US-31).
 
-use sqlx::{PgPool, types::Uuid};
+use std::{
+    collections::HashMap,
+    hash::{DefaultHasher, Hash, Hasher},
+};
+
+use serde::Serialize;
+use sqlx::{PgConnection, PgExecutor, PgPool, types::Uuid};
 use time::{OffsetDateTime, Time};
 
 use super::{floor_name, plan};
@@ -13,8 +19,6 @@ pub struct RoomData {
     pub name: String,
     pub building: String,
     pub floor: i16,
-    /// A [`plan::sanitize`] kimenete.
-    pub floor_plan_svg: String,
     pub active: bool,
     pub hours: Hours,
 }
@@ -54,7 +58,7 @@ pub async fn list(db: &PgPool, now: OffsetDateTime) -> sqlx::Result<Vec<RoomSumm
 
 pub async fn get(db: &PgPool, id: Uuid) -> sqlx::Result<Option<RoomData>> {
     let Some(room) = sqlx::query!(
-        "SELECT name, building, floor, floor_plan_svg, active FROM rooms WHERE id = $1",
+        "SELECT name, building, floor, active FROM rooms WHERE id = $1",
         id
     )
     .fetch_optional(db)
@@ -76,13 +80,13 @@ pub async fn get(db: &PgPool, id: Uuid) -> sqlx::Result<Option<RoomData>> {
         name: room.name,
         building: room.building,
         floor: room.floor,
-        floor_plan_svg: room.floor_plan_svg,
         active: room.active,
         hours,
     }))
 }
 
 /// Új terem (`id: None`) vagy meglévő módosítása; `None`, ha nincs ilyen terem.
+/// Az alaprajzot a [`save_plan`] menti.
 pub async fn save(db: &PgPool, id: Option<Uuid>, room: &RoomData) -> sqlx::Result<Option<Uuid>> {
     let mut tx = db.begin().await?;
     let saved = match id {
@@ -93,7 +97,7 @@ pub async fn save(db: &PgPool, id: Option<Uuid>, room: &RoomData) -> sqlx::Resul
                 room.name,
                 room.building,
                 room.floor,
-                room.floor_plan_svg,
+                plan::EMPTY_PLAN,
                 room.active
             )
             .fetch_one(&mut *tx)
@@ -101,14 +105,12 @@ pub async fn save(db: &PgPool, id: Option<Uuid>, room: &RoomData) -> sqlx::Resul
         ),
         Some(id) => {
             sqlx::query_scalar!(
-                "UPDATE rooms SET name = $2, building = $3, floor = $4,
-                     floor_plan_svg = $5, active = $6
+                "UPDATE rooms SET name = $2, building = $3, floor = $4, active = $5
                  WHERE id = $1 RETURNING id",
                 id,
                 room.name,
                 room.building,
                 room.floor,
-                room.floor_plan_svg,
                 room.active
             )
             .fetch_optional(&mut *tx)
@@ -137,8 +139,10 @@ pub async fn save(db: &PgPool, id: Option<Uuid>, room: &RoomData) -> sqlx::Resul
     Ok(Some(id))
 }
 
+/// Egy mentendő hely; `id: None`: új.
 #[derive(Debug, Clone)]
 pub struct SeatData {
+    pub id: Option<Uuid>,
     pub label: String,
     pub x: f32,
     pub y: f32,
@@ -146,7 +150,7 @@ pub struct SeatData {
     pub active: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct EditSeat {
     pub id: Uuid,
     pub label: String,
@@ -154,120 +158,208 @@ pub struct EditSeat {
     pub y: f32,
     pub features: Vec<String>,
     pub active: bool,
+    /// Volt már rá foglalás, ezért nem törölhető.
+    pub reserved: bool,
 }
 
 /// A terem összes helye, az inaktívak is.
-pub async fn seats(db: &PgPool, room_id: Uuid) -> sqlx::Result<Vec<EditSeat>> {
+pub async fn seats(db: impl PgExecutor<'_>, room_id: Uuid) -> sqlx::Result<Vec<EditSeat>> {
     sqlx::query_as!(
         EditSeat,
-        "SELECT id, label, x, y, features, active FROM seats
-         WHERE room_id = $1 ORDER BY y, x, label",
+        r#"SELECT id, label, x, y, features, active,
+                  EXISTS (SELECT 1 FROM reservations v WHERE v.seat_id = s.id) AS "reserved!"
+           FROM seats s WHERE room_id = $1 ORDER BY y, x, label"#,
         room_id
     )
     .fetch_all(db)
     .await
 }
 
-#[derive(Debug, thiserror::Error)]
-pub enum SeatError {
-    #[error("Ez a hely nem található.")]
-    NotFound,
-    #[error("A hely nem fér rá az alaprajzra.")]
-    OutOfPlan,
-    #[error("Ebben a teremben már van ilyen címkéjű hely.")]
-    LabelTaken,
-    #[error("Itt fedné a(z) {0} helyet. Válassz másik pontot!")]
-    Overlaps(String),
-    #[error("Erre a helyre már volt foglalás, ezért nem törölhető. Állítsd inaktívra!")]
-    HasReservations,
-    #[error(transparent)]
-    Database(sqlx::Error),
+/// Egy terem alaprajza az összes helyével, az inaktívakkal együtt.
+#[derive(Debug, Clone)]
+pub struct RoomPlan {
+    pub room_name: String,
+    pub svg: String,
+    pub seats: Vec<EditSeat>,
 }
 
-impl From<sqlx::Error> for SeatError {
-    fn from(err: sqlx::Error) -> Self {
-        match err.as_database_error().and_then(|e| e.constraint()) {
-            Some("seats_room_id_label_key") => Self::LabelTaken,
-            Some("reservations_seat_id_fkey") => Self::HasReservations,
-            Some("seats_room_id_fkey") => Self::NotFound,
-            _ => Self::Database(err),
+impl RoomPlan {
+    /// A szerkesztés kezdetén látott állapot ujjlenyomata.
+    pub fn version(&self) -> String {
+        let mut hasher = DefaultHasher::new();
+        self.svg.hash(&mut hasher);
+        for s in &self.seats {
+            (s.id, &s.label, s.x.to_bits(), s.y.to_bits()).hash(&mut hasher);
+            (&s.features, s.active).hash(&mut hasher);
         }
+        format!("{:016x}", hasher.finish())
     }
+}
+
+pub async fn plan(db: &PgPool, room_id: Uuid) -> sqlx::Result<Option<RoomPlan>> {
+    load_plan(&mut *db.acquire().await?, room_id).await
+}
+
+async fn load_plan(db: &mut PgConnection, room_id: Uuid) -> sqlx::Result<Option<RoomPlan>> {
+    let Some(room) = sqlx::query!(
+        "SELECT name, floor_plan_svg FROM rooms WHERE id = $1",
+        room_id
+    )
+    .fetch_optional(&mut *db)
+    .await?
+    else {
+        return Ok(None);
+    };
+    let seats = seats(db, room_id).await?;
+    Ok(Some(RoomPlan {
+        room_name: room.name,
+        svg: room.floor_plan_svg,
+        seats,
+    }))
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum PlanError {
+    #[error("Ez a terem nem található.")]
+    NotFound,
+    #[error(
+        "Az alaprajzot közben más is módosította, ezért a változtatásaid nem lettek mentve. Töltsd be újra az oldalt!"
+    )]
+    Changed,
+    #[error("A(z) {0} hely nem fér rá az alaprajzra.")]
+    OutOfPlan(String),
+    #[error("Több helynek is {0} a címkéje.")]
+    LabelTaken(String),
+    #[error("A(z) {0} és a(z) {1} hely fedi egymást. Húzd őket távolabb!")]
+    Overlaps(String, String),
+    #[error("A(z) {0} helyre már volt foglalás, ezért nem törölhető. Állítsd inaktívra!")]
+    HasReservations(String),
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
 }
 
 /// Egy hely mérete az alaprajzon.
 const SEAT_WIDTH: f32 = 40.0;
 const SEAT_HEIGHT: f32 = 32.0;
 
-/// Új hely (`id: None`) vagy meglévő módosítása.
-pub async fn save_seat(
-    db: &PgPool,
-    room_id: Uuid,
-    id: Option<Uuid>,
-    seat: &SeatData,
-) -> Result<(), SeatError> {
+fn check_seats(seats: &[SeatData]) -> Result<(), PlanError> {
     let (dx, dy) = (SEAT_WIDTH / 2.0, SEAT_HEIGHT / 2.0);
-    if !(dx..=plan::WIDTH - dx).contains(&seat.x) || !(dy..=plan::HEIGHT - dy).contains(&seat.y) {
-        return Err(SeatError::OutOfPlan);
-    }
-    // Az egymást fedő helyek közül az egyikre nem lehetne kattintani.
-    if seat.active
-        && let Some(other) = seats(db, room_id).await?.into_iter().find(|s| {
-            s.active
-                && Some(s.id) != id
-                && (s.x - seat.x).abs() < SEAT_WIDTH
-                && (s.y - seat.y).abs() < SEAT_HEIGHT
-        })
-    {
-        return Err(SeatError::Overlaps(other.label));
-    }
-    let Some(id) = id else {
-        sqlx::query!(
-            "INSERT INTO seats (room_id, label, x, y, features, active)
-             VALUES ($1, $2, $3, $4, $5, $6)",
-            room_id,
-            seat.label,
-            seat.x,
-            seat.y,
-            &seat.features,
-            seat.active
-        )
-        .execute(db)
-        .await?;
-        return Ok(());
-    };
-    let updated = sqlx::query!(
-        "UPDATE seats SET label = $3, x = $4, y = $5, features = $6, active = $7
-         WHERE id = $1 AND room_id = $2",
-        id,
-        room_id,
-        seat.label,
-        seat.x,
-        seat.y,
-        &seat.features,
-        seat.active
-    )
-    .execute(db)
-    .await?
-    .rows_affected();
-    if updated == 0 {
-        return Err(SeatError::NotFound);
+    for (i, seat) in seats.iter().enumerate() {
+        if !(dx..=plan::WIDTH - dx).contains(&seat.x) || !(dy..=plan::HEIGHT - dy).contains(&seat.y)
+        {
+            return Err(PlanError::OutOfPlan(seat.label.clone()));
+        }
+        for other in &seats[..i] {
+            if other.label == seat.label {
+                return Err(PlanError::LabelTaken(seat.label.clone()));
+            }
+            // Az egymást fedő helyek közül az egyikre nem lehetne kattintani.
+            if seat.active
+                && other.active
+                && (other.x - seat.x).abs() < SEAT_WIDTH
+                && (other.y - seat.y).abs() < SEAT_HEIGHT
+            {
+                return Err(PlanError::Overlaps(other.label.clone(), seat.label.clone()));
+            }
+        }
     }
     Ok(())
 }
 
-/// Csak olyan hely törölhető, amelyre sosem volt foglalás.
-pub async fn delete_seat(db: &PgPool, room_id: Uuid, id: Uuid) -> Result<(), SeatError> {
-    let deleted = sqlx::query!(
-        "DELETE FROM seats WHERE id = $1 AND room_id = $2",
-        id,
-        room_id
-    )
-    .execute(db)
-    .await?
-    .rows_affected();
-    if deleted == 0 {
-        return Err(SeatError::NotFound);
+/// A teljes alaprajz mentése: a `seats`-ből hiányzó helyek törlődnek.
+///
+/// `svg` a [`plan::sanitize`] kimenete, `version` a [`RoomPlan::version`]
+/// értéke a szerkesztés kezdetén.
+pub async fn save_plan(
+    db: &PgPool,
+    room_id: Uuid,
+    version: &str,
+    svg: &str,
+    seats: &[SeatData],
+) -> Result<(), PlanError> {
+    check_seats(seats)?;
+    let mut tx = db.begin().await?;
+    sqlx::query!("SELECT id FROM rooms WHERE id = $1 FOR UPDATE", room_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+    let current = load_plan(&mut tx, room_id)
+        .await?
+        .ok_or(PlanError::NotFound)?;
+    let kept: HashMap<Uuid, &SeatData> = seats.iter().filter_map(|s| Some((s.id?, s))).collect();
+    let known = kept
+        .keys()
+        .all(|id| current.seats.iter().any(|s| s.id == *id));
+    let unique = kept.len() == seats.iter().filter(|s| s.id.is_some()).count();
+    if current.version() != version || !known || !unique {
+        return Err(PlanError::Changed);
     }
+
+    let mut relabelled = Vec::new();
+    for old in &current.seats {
+        match kept.get(&old.id) {
+            Some(new) if new.label != old.label => relabelled.push(old.id),
+            Some(_) => {}
+            None if old.reserved => return Err(PlanError::HasReservations(old.label.clone())),
+            None => {
+                sqlx::query!("DELETE FROM seats WHERE id = $1", old.id)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(|err| match &err {
+                        // Épp most foglalták le.
+                        sqlx::Error::Database(e) if e.is_foreign_key_violation() => {
+                            PlanError::HasReservations(old.label.clone())
+                        }
+                        _ => err.into(),
+                    })?;
+            }
+        }
+    }
+    // Átmeneti címke, hogy két hely címkéje fel is cserélhető legyen.
+    sqlx::query!(
+        "UPDATE seats SET label = id::text WHERE id = ANY($1)",
+        &relabelled
+    )
+    .execute(&mut *tx)
+    .await?;
+    for seat in seats {
+        match seat.id {
+            Some(id) => {
+                sqlx::query!(
+                    "UPDATE seats SET label = $2, x = $3, y = $4, features = $5, active = $6
+                     WHERE id = $1",
+                    id,
+                    seat.label,
+                    seat.x,
+                    seat.y,
+                    &seat.features,
+                    seat.active
+                )
+                .execute(&mut *tx)
+                .await?
+            }
+            None => {
+                sqlx::query!(
+                    "INSERT INTO seats (room_id, label, x, y, features, active)
+                     VALUES ($1, $2, $3, $4, $5, $6)",
+                    room_id,
+                    seat.label,
+                    seat.x,
+                    seat.y,
+                    &seat.features,
+                    seat.active
+                )
+                .execute(&mut *tx)
+                .await?
+            }
+        };
+    }
+    sqlx::query!(
+        "UPDATE rooms SET floor_plan_svg = $2 WHERE id = $1",
+        room_id,
+        svg
+    )
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
     Ok(())
 }

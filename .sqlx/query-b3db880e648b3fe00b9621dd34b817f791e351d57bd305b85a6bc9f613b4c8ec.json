@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO seats (room_id, label, x, y, features, active)\n             VALUES ($1, $2, $3, $4, $5, $6)",
+  "query": "UPDATE seats SET label = $2, x = $3, y = $4, features = $5, active = $6\n                     WHERE id = $1",
   "describe": {
     "columns": [],
     "parameters": {
@@ -15,5 +15,5 @@
     },
     "nullable": []
   },
-  "hash": "499522373bf4ec92e3f4b24c133294e823dd9e7a25876de1cb0d2d345b36760b"
+  "hash": "b3db880e648b3fe00b9621dd34b817f791e351d57bd305b85a6bc9f613b4c8ec"
 }

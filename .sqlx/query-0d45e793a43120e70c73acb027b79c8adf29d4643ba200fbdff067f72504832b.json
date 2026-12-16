@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT name, building, floor, floor_plan_svg, active FROM rooms WHERE id = $1",
+  "query": "SELECT name, building, floor, active FROM rooms WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -38,17 +38,6 @@
       },
       {
         "ordinal": 3,
-        "name": "floor_plan_svg",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "rooms",
-            "name": "floor_plan_svg"
-          }
-        }
-      },
-      {
-        "ordinal": 4,
         "name": "active",
         "type_info": "Bool",
         "origin": {
@@ -68,9 +57,8 @@
       false,
       false,
       false,
-      false,
       false
     ]
   },
-  "hash": "896f759dbe3fbfab2a1730becbbb3337e73949920859ca23299fc196787e1863"
+  "hash": "0d45e793a43120e70c73acb027b79c8adf29d4643ba200fbdff067f72504832b"
 }

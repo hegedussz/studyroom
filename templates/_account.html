@@ -1,9 +1,9 @@
-<nav class="nav">
-  <a href="/book">Foglalás</a>
-  <a href="/reservations">Saját foglalások</a>
-  {% if user.is_admin() %}<a href="/admin/rooms">Admin</a>{% endif %}
+<nav class="nav" aria-label="Fő menü">
+  <a href="/book"{% if section == "book" %} aria-current="true"{% endif %}>Foglalás</a>
+  <a href="/reservations"{% if section == "reservations" %} aria-current="true"{% endif %}>Saját foglalások</a>
+  {% if user.is_admin() %}<a href="/admin/rooms"{% if section == "admin" %} aria-current="true"{% endif %}>Admin</a>{% endif %}
 </nav>
 <div class="account">
-  <a href="/profile">{{ user.full_name }}</a>
+  <a href="/profile"{% if section == "profile" %} aria-current="true"{% endif %} title="Profil">{{ user.full_name }}</a>
   <form method="post" action="/logout"><button class="btn">Kilépés</button></form>
 </div>

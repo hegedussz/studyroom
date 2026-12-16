@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="static/img/logo-dark.svg">
+  <img src="static/img/logo.svg" alt="StudyRoom" width="320">
+</picture>
+
 # StudyRoom – tanulószoba- és helyfoglaló rendszer
 
 > Rendszerfejlesztés technológiája – féléves beadandó
@@ -76,6 +81,14 @@ cp .env.example .env
 set -a; . ./.env; set +a
 cargo run            # http://localhost:8080, healthcheck: /healthz
 cargo test           # a #[sqlx::test] tesztek a DATABASE_URL-t használják
+```
+
+A böngészős tesztekhez (alaprajz-szerkesztő, megjelenés) Node és Chrome is kell (más helyen
+lévő böngésző: `CHROME=/útvonal`):
+
+```bash
+npm ci --prefix tests/browser
+cargo test --test browser -- --ignored
 ```
 
 A `DEMO_DATA=true` üres adatbázisba betölti a prototípus három termét.

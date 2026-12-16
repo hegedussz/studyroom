@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Statisztika – StudyRoom{% endblock %}
-{% block account %}{% include "_account.html" %}{% endblock %}
+{% block account %}{% let section = "admin" %}{% include "_account.html" %}{% endblock %}
 
 {% block content %}
 <h1>Kihasználtság</h1>
@@ -20,7 +20,7 @@
 {% if hours.is_empty() %}
 <p>Ebben az időszakban nincs nyitvatartás vagy aktív hely.</p>
 {% else %}
-<div class="scroll"><table class="heatmap">
+<div class="scroll" tabindex="0" role="region" aria-label="Kihasználtság naponként és óránként"><table class="heatmap">
   <caption class="hint">A foglalható helyek hány százaléka volt lefoglalva a hét napjai és az órák szerint</caption>
   <thead><tr><td></td>{% for h in hours %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
   <tbody>

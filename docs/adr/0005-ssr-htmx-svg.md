@@ -39,4 +39,4 @@ legyen-e.
 - ✅ Nincs külön frontend-build és API-verziózás; az üzleti logika egy helyen van.
 - ✅ A sablonok fordítási időben ellenőrzöttek (Askama).
 - ✅ Az SVG elemei billentyűzettel és képernyőolvasóval is elérhetők.
-- ⚠️ Gazdag kliensoldali állapotot (pl. drag-and-drop alaprajz-szerkesztő) nehezebb így megvalósítani; az admin hely-szerkesztőhöz kevés saját JS kell.
+- ⚠️ Gazdag kliensoldali állapotot (pl. drag-and-drop alaprajz-szerkesztő) nehezebb így megvalósítani; az admin alaprajz-szerkesztő ezért saját, függőség nélküli JS (`static/js/plan-editor.js`). Az állapotát sima űrlap küldi be, és a szerver ellenőrzi.
