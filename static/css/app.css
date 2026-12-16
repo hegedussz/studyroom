@@ -706,6 +706,11 @@ legend {
   fill: var(--on-accent);
 }
 
+.plan .seat.linked rect {
+  stroke: var(--selected);
+  stroke-width: 3;
+}
+
 a.seat:hover rect,
 a.seat:focus-visible rect {
   stroke: var(--ink);

@@ -42,6 +42,7 @@
       <ul class="hint">
         <li>Válassz eszközt, majd húzd meg az elemet a rajzon. Kattintásra alapméretű elem kerül oda.</li>
         <li>Kijelölt elem: húzással mozgatható, a kék pontoknál méretezhető. Minden 5 egységes rácshoz igazodik.</li>
+        <li>Kijelölt asztalnál megadható a helyek száma: a szerkesztő ennyi helyet tesz az asztal köré. Az asztal helyei kék szegélyt kapnak, és vele együtt mozognak.</li>
         <li>Billentyűzettel: a „Beszúrás középre” gomb új elemet tesz le, a Tab lépked az elemek között, a nyilak mozgatnak (Shifttel egységenként), a Delete töröl, az Esc visszavált kijelölésre. A méret az Elem panelen írható át.</li>
         <li>Visszavonás: Ctrl+Z, újra: Ctrl+Y.</li>
       </ul></details>
@@ -69,7 +70,11 @@
           <input id="f-{{ field }}" data-field="{{ field }}" type="number" step="any"></div>
         {% endfor %}
       </div>
-      <fieldset data-for="features"><legend>Jellemzők</legend>
+      <div id="table-seats"><label for="f-count">Foglalható helyek száma</label>
+        <input id="f-count" type="number" min="0" max="60" step="1" aria-describedby="count-error">
+        <p class="error" id="count-error" role="alert"></p></div>
+      <fieldset id="features"><legend>Jellemzők</legend>
+        <p class="hint" id="table-hint">Az asztal minden helyére érvényes.</p>
         {% for (name, title) in features %}
         <label><input type="checkbox" data-feature="{{ name }}"> {{ title }}</label>
         {% endfor %}

@@ -30,7 +30,7 @@
   {% for r in rooms %}
   <li><a id="room-{{ r.room.id }}" class="room" href="{{ q.room_url(r.room.id) }}" {% if self.is_current(r) %}aria-current="true"{% endif %}>
     <b>{{ r.room.name }}</b>
-    <span class="hint">{{ r.room.building }}, {{ r.room.floor_name() }} · {{ r.room.hours() }}</span>
+    <span class="hint">{{ r.room.building }}, {{ r.room.floor_name() }} · {{ r.room.hours() }}{% if r.room.wifi %} · wifi{% endif %}</span>
     {% if r.open %}<span><b class="free">{{ r.free() }}</b> / {{ r.seats.len() }} szabad hely</span>
     {% else %}<span>Ebben az időszakban zárva</span>{% endif %}
     <meter min="0" max="100" value="{% if r.open %}{{ r.free_percent() }}{% else %}0{% endif %}" aria-hidden="true"></meter>
@@ -73,6 +73,8 @@
       <fieldset><legend>Mi fontos neked?</legend>
         <label><input type="checkbox" name="quiet" value="1" {% if !q.quiet.is_empty() %}checked{% endif %}> csendes zóna</label>
         <label><input type="checkbox" name="power" value="1" {% if !q.power.is_empty() %}checked{% endif %}> konnektor</label>
+        <label><input type="checkbox" name="usb" value="1" {% if !q.usb.is_empty() %}checked{% endif %}> USB-töltő</label>
+        <label><input type="checkbox" name="ethernet" value="1" {% if !q.ethernet.is_empty() %}checked{% endif %}> RJ45-port</label>
         <label><input type="checkbox" name="window" value="1" {% if !q.window.is_empty() %}checked{% endif %}> ablak mellett</label>
         <label><input type="checkbox" name="any_room" value="1" {% if !q.any_room.is_empty() %}checked{% endif %}> bármelyik teremben</label>
       </fieldset>
@@ -85,6 +87,7 @@
     {% if let Some(g) = suggested %}{% if g.wanted > 0 %}<p class="hint">{{ g.matched }}/{{ g.wanted }} igény teljesül{% if g.matched < g.wanted %} (legjobb részleges találat){% endif %}</p>{% endif %}{% endif %}
     <dl class="kv">
       <dt>Terem</dt><dd>{{ r.room.name }}</dd>
+      <dt>Wifi</dt><dd>{% if r.room.wifi %}elérhető{% else %}nincs megadva{% endif %}</dd>
       <dt>Dátum</dt><dd>{{ slot.date_hu() }}</dd>
       <dt>Idő</dt><dd>{{ slot.start_hm() }}–{{ slot.end_hm() }}</dd>
       <dt>Jellemzők</dt><dd>{{ s.feature_names().join(", ") }}{% if s.features.is_empty() %}nincs extra{% endif %}</dd>

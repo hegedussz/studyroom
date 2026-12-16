@@ -133,11 +133,14 @@ function bounds(s) {
   }
 }
 
-/** Az `origin` eltolva, a rajzterületen belül; csak a mozgás irányában igazít rácsra. */
-function moved(origin, dx, dy, snapTo = snap) {
+/** Az `origin` eltolva úgy, hogy a vele mozgó helyekkel (`along`) együtt a rajzterületen
+    belül maradjon; csak a mozgás irányában igazít rácsra. */
+function moved(origin, dx, dy, snapTo = snap, along = []) {
   const ax = origin.x ?? origin.x1 ?? origin.cx;
   const ay = origin.y ?? origin.y1 ?? origin.cy;
-  const [left, top, right, bottom] = bounds(origin);
+  const boxes = [origin, ...along].map(bounds);
+  const [left, top] = [0, 1].map((side) => Math.min(...boxes.map((b) => b[side])));
+  const [right, bottom] = [2, 3].map((side) => Math.max(...boxes.map((b) => b[side])));
   const tx = clamp(dx ? snapTo(ax + dx) - ax : 0, -left, WIDTH - right);
   const ty = clamp(dy ? snapTo(ay + dy) - ay : 0, -top, HEIGHT - bottom);
   const out = { ...origin };
@@ -185,6 +188,197 @@ function resized(origin, handle, px, py) {
   return s;
 }
 
+/* ---------- Asztalok helyei ---------- */
+
+// Az asztal helyeit a távolságuk jelöli ki, külön kapcsolatot nem tárolunk.
+const REACH = 30;
+const MAX_SEATS = 60;
+const GAP = { x: SEAT.dx + 4, y: SEAT.dy + 4 };
+const PITCH = { x: 2 * SEAT.dx + 5, y: 2 * SEAT.dy + 5 };
+
+const isTable = (s) => s?.class === "table" && (s.tag === "rect" || s.tag === "circle");
+const overlap = (a, b) =>
+  Math.abs(a.x - b.x) < 2 * SEAT.dx && Math.abs(a.y - b.y) < 2 * SEAT.dy;
+
+function distance(table, { x, y }) {
+  if (table.tag === "circle") return Math.max(0, Math.hypot(x - table.cx, y - table.cy) - table.r);
+  const [left, top, right, bottom] = bounds(table);
+  return Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+}
+
+/** A helyhez legközelebbi asztal indexe, vagy -1. */
+function tableAt(seat) {
+  let best = -1;
+  let least = REACH;
+  state.shapes.forEach((s, i) => {
+    const d = isTable(s) ? distance(s, seat) : Infinity;
+    if (d < least) [best, least] = [i, d];
+  });
+  return best;
+}
+
+const seatsAt = (i) => state.seats.filter((s) => tableAt(s) === i);
+const byPosition = (a, b) => a.y - b.y || a.x - b.x;
+
+/** `n` hely egyenletesen az asztal körül, vagy `null`, ha nem férnek el. */
+function layout(table, n) {
+  const spots = [];
+  const spot = (x, y) => spots.push({ x: Math.round(x), y: Math.round(y) });
+  if (table.tag === "circle") {
+    for (let i = 0; i < n; i++) {
+      const angle = (2 * Math.PI * i) / n - Math.PI / 2;
+      spot(table.cx + (table.r + GAP.x) * Math.cos(angle),
+        table.cy + (table.r + GAP.y) * Math.sin(angle));
+    }
+  } else {
+    const [left, top, right, bottom] = bounds(table);
+    const side = (from, to, pitch, put) => ({
+      fits: Math.max(1, Math.floor((to - from + 10) / pitch)),
+      fill(k) {
+        const step = Math.max((to - from) / k, pitch);
+        for (let i = 0; i < k; i++) put((from + to) / 2 + (i - (k - 1) / 2) * step);
+      },
+    });
+    const pairs = [
+      [side(left, right, PITCH.x, (x) => spot(x, top - GAP.y)),
+        side(left, right, PITCH.x, (x) => spot(x, bottom + GAP.y))],
+      [side(top, bottom, PITCH.y, (y) => spot(left - GAP.x, y)),
+        side(top, bottom, PITCH.y, (y) => spot(right + GAP.x, y))],
+    ];
+    // Először a hosszabb oldalak telnek meg.
+    if (bottom - top > right - left) pairs.reverse();
+    let rest = n;
+    for (const [a, b] of pairs) {
+      const here = Math.min(rest, 2 * a.fits);
+      a.fill(Math.ceil(here / 2));
+      b.fill(Math.floor(here / 2));
+      rest -= here;
+    }
+    if (rest) return null;
+  }
+  const crowded = spots.some((a, i) => spots.slice(0, i).some((b) => overlap(a, b)));
+  return crowded ? null : spots.sort(byPosition);
+}
+
+/** Kitehető-e a hely a `table` indexű asztalhoz a többi hely mellé? */
+function vacant(spot, table, others) {
+  const [left, top, right, bottom] = bounds(spot);
+  return left >= 0 && top >= 0 && right <= WIDTH && bottom <= HEIGHT
+    && tableAt(spot) === table && !others.some((s) => overlap(s, spot));
+}
+
+/** Az egyenletes elrendezés, ha a rajz többi részétől is elfér. */
+function freeLayout(i, n, own) {
+  const others = state.seats.filter((s) => !own.includes(s));
+  const spots = layout(state.shapes[i], n);
+  return spots?.every((spot) => vacant(spot, i, others)) ? spots : null;
+}
+
+/** A szerkesztő rendezte-e el a helyeket, vagyis egyiket sem húzták odébb? */
+function isEven(table, own) {
+  const spots = own.every((s) => s.active) && layout(table, own.length);
+  return Boolean(spots) && [...own].sort(byPosition).every((s, i) =>
+    Math.abs(s.x - spots[i].x) <= 1 && Math.abs(s.y - spots[i].y) <= 1);
+}
+
+function spread(own, spots) {
+  [...own].sort(byPosition).forEach((s, i) => Object.assign(s, spots[i]));
+}
+
+/** Hova kerüljön `more` új hely? Kézzel elrendezett helyek mellett csak a réseket tölti ki. */
+function roomFor(i, own, more) {
+  const even = isEven(state.shapes[i], own) && freeLayout(i, own.length + more, own);
+  if (even) return { all: even };
+  for (let n = MAX_SEATS; n; n--) {
+    const spots = layout(state.shapes[i], n);
+    if (!spots) continue;
+    const free = spots.filter((spot) => vacant(spot, i, state.seats));
+    return free.length >= more ? { extra: free.slice(0, more) } : null;
+  }
+  return null;
+}
+
+/** Az `i` indexű asztal foglalható helyeinek száma legyen `count`; hiba esetén üzenetet ad. */
+function setSeatCount(i, count) {
+  const table = state.shapes[i];
+  const own = seatsAt(i);
+  const active = own.filter((s) => s.active);
+  if (count < active.length) {
+    const even = isEven(table, own);
+    // Amelyikre már volt foglalás, az csak inaktív lehet, ezért az marad a végére.
+    const last = active.reverse().sort((a, b) => a.reserved - b.reserved);
+    for (const seat of last.slice(0, active.length - count)) {
+      if (seat.reserved) seat.active = false;
+      else state.seats.splice(state.seats.indexOf(seat), 1);
+    }
+    const left = seatsAt(i);
+    const spots = even && left.every((s) => s.active) && freeLayout(i, left.length, left);
+    if (spots) spread(left, spots);
+    return "";
+  }
+  const before = JSON.stringify(state.seats);
+  let more = count - active.length;
+  for (const seat of own.filter((s) => !s.active)) {
+    if (more && !state.seats.some((s) => s.active && overlap(s, seat))) {
+      seat.active = true;
+      more--;
+    }
+  }
+  if (!more) return "";
+  const room = roomFor(i, own, more);
+  if (!room) {
+    state.seats = JSON.parse(before);
+    return `Ehhez az asztalhoz nem fér el ${count} hely. Nagyítsd meg az asztalt, vagy húzd távolabb a többi elemtől!`;
+  }
+  const features = own.length
+    ? own[0].features.filter((f) => own.every((s) => s.features.includes(f))) : [];
+  let label = own.at(-1)?.label;
+  for (let k = 0; k < more; k++) {
+    label = nextLabel(label);
+    const seat = { id: null, label, x: 0, y: 0, features: [...features], active: true, reserved: false };
+    if (room.extra) Object.assign(seat, room.extra[k]);
+    state.seats.push(seat);
+    own.push(seat);
+  }
+  // Az új helyek a meglévők után jönnek, így a címkék sorrendje megmarad.
+  if (room.all) {
+    const old = own.slice(0, -more).sort(byPosition);
+    [...old, ...own.slice(-more)].forEach((s, k) => Object.assign(s, room.all[k]));
+  }
+  return "";
+}
+
+/** A kijelölt elem a helyeivel együtt, a módosítás előtti állapotban. */
+function grab() {
+  const origin = { ...item() };
+  if (selected.list !== "shapes" || !isTable(origin)) return { origin, along: [], even: false };
+  const own = seatsAt(selected.i);
+  return {
+    origin,
+    along: own.map((s) => ({ i: state.seats.indexOf(s), x: s.x, y: s.y })),
+    even: own.length > 0 && isEven(origin, own),
+  };
+}
+
+function moveTo({ origin, along }, dx, dy, snapTo) {
+  const next = moved(origin, dx, dy, snapTo, along);
+  const [fromX, fromY] = bounds(origin);
+  const [toX, toY] = bounds(next);
+  state[selected.list][selected.i] = next;
+  for (const { i, x, y } of along) {
+    Object.assign(state.seats[i], { x: round(x + toX - fromX), y: round(y + toY - fromY) });
+  }
+}
+
+/** Átméretezéskor az egyenletesen elrendezett helyek követik az asztal szélét. */
+function resizeTo({ along, even }, next) {
+  state[selected.list][selected.i] = next;
+  if (!even) return;
+  const own = along.map(({ i }) => state.seats[i]);
+  const spots = freeLayout(selected.i, own.length, own);
+  if (spots) spread(own, spots);
+}
+
 /* ---------- Új elemek ---------- */
 
 // make: kiinduló elem húzáshoz; size: alapméret kattintáshoz; handle: a húzott pont.
@@ -218,10 +412,11 @@ const TOOLS = {
   },
 };
 
-/** A kijelölt vagy a legutóbbi hely címkéjének folytatása: A1 → A2. */
-function nextLabel() {
+/** A megadott, a kijelölt vagy a legutóbbi hely címkéjének folytatása: A1 → A2. */
+function nextLabel(after) {
   const used = new Set(state.seats.map((s) => s.label));
-  const last = (selected?.list === "seats" ? item() : state.seats.at(-1))?.label ?? "";
+  const last = after
+    ?? (selected?.list === "seats" ? item() : state.seats.at(-1))?.label ?? "";
   const [, prefix, number] = last.match(/^(.*?)(\d+)$/) ?? [null, last, 0];
   for (const start of [prefix, ""]) {
     for (let n = Number(number) + 1; `${start}${n}`.length <= 6; n++) {
@@ -251,10 +446,11 @@ function remove() {
     say(`A(z) ${s.label} helyre már volt foglalás, ezért nem törölhető. Állítsd inaktívra!`);
     return;
   }
+  const kept = isTable(s) && seatsAt(selected.i).length;
   state[selected.list].splice(selected.i, 1);
   selected = null;
   commit();
-  say(`Törölve: ${describe(s)}.`);
+  say(`Törölve: ${describe(s)}.${kept ? " A helyei megmaradtak." : ""}`);
   canvas.focus({ preventScroll: true });
 }
 
@@ -293,7 +489,9 @@ function itemNode(list, s, i) {
     if (s.tag !== "text") nodes.push(shapeNode(s, thin ? "hit line" : "hit"));
     return group(current ? "current" : "", ...nodes);
   }
-  return group(`seat${s.active ? "" : " taken"}${current ? " selected" : ""}`,
+  const linked = selected?.list === "shapes" && isTable(item()) && tableAt(s) === selected.i;
+  return group(
+    `seat${s.active ? "" : " taken"}${current ? " selected" : ""}${linked ? " linked" : ""}`,
     svg("rect", { x: s.x - SEAT.dx, y: s.y - SEAT.dy, width: 40, height: 32, rx: 6 }),
     svg("text", { x: s.x, y: s.y + 4, "text-anchor": "middle" }, s.label));
 }
@@ -328,8 +526,21 @@ function renderPanel(s) {
   for (const input of panel.querySelectorAll("[data-field]")) {
     input.value = s[input.dataset.field] ?? "";
   }
+  // Az asztal jellemzői a helyeié: ami csak egy részükre igaz, az félig bejelölt.
+  const table = isTable(s);
+  const seats = table ? seatsAt(selected.i) : [s].filter((seat) => seat.features);
+  $("table-seats").hidden = !table;
+  $("table-hint").hidden = !table;
+  $("table-hint").textContent = seats.length
+    ? "Az asztal minden helyére érvényes." : "Előbb add meg a helyek számát.";
+  $("f-count").value = seats.filter((seat) => seat.active).length;
+  $("count-error").textContent = "";
+  $("features").hidden = !table && !seats.length;
+  $("features").disabled = !seats.length;
   for (const input of panel.querySelectorAll("[data-feature]")) {
-    input.checked = s.features?.includes(input.dataset.feature) ?? false;
+    const having = seats.filter((seat) => seat.features.includes(input.dataset.feature)).length;
+    input.checked = having > 0 && having === seats.length;
+    input.indeterminate = having > 0 && having < seats.length;
   }
   $("f-active").checked = Boolean(s.active);
 }
@@ -361,10 +572,10 @@ canvas.addEventListener("pointerdown", (event) => {
   if (tool !== "select") {
     drag = { draw: tool };
   } else if (handle && item()) {
-    drag = { handle, origin: { ...item() } };
+    drag = { handle, ...grab() };
   } else if (node) {
     selected = { list: node.dataset.list, i: Number(node.dataset.i) };
-    drag = { origin: { ...item() } };
+    drag = grab();
   } else {
     selected = null;
     render();
@@ -389,11 +600,11 @@ canvas.addEventListener("pointermove", (event) => {
     const { make, handle } = TOOLS[drag.draw];
     add(moved(make(snap(drag.x), snap(drag.y)), 0, 0));
     drag.handle = handle;
-    drag.origin = { ...item() };
+    // Az új asztal nem viszi magával a már ott lévő helyeket.
+    Object.assign(drag, { origin: { ...item() }, along: [], even: false });
   }
-  state[selected.list][selected.i] = drag.handle
-    ? resized(drag.origin, drag.handle, x, y)
-    : moved(drag.origin, x - drag.x, y - drag.y);
+  if (drag.handle) resizeTo(drag, resized(drag.origin, drag.handle, x, y));
+  else moveTo(drag, x - drag.x, y - drag.y);
   render();
 });
 
@@ -460,8 +671,7 @@ root.addEventListener("keydown", (event) => {
   } else if (arrow) {
     event.preventDefault();
     const step = event.shiftKey ? 1 : GRID;
-    state[selected.list][selected.i] = moved(
-      item(), arrow[0] * step, arrow[1] * step, event.shiftKey ? round : snapAlong(arrow));
+    moveTo(grab(), arrow[0] * step, arrow[1] * step, event.shiftKey ? round : snapAlong(arrow));
     commit();
   } else if (event.key === "Delete" || event.key === "Backspace") {
     event.preventDefault();
@@ -487,10 +697,17 @@ $("panel").addEventListener("change", ({ target }) => {
   const s = item();
   if (!s) return;
   const { field, feature } = target.dataset;
+  let error = "";
   if (feature) {
-    s.features = target.checked
-      ? [...s.features, feature]
-      : s.features.filter((f) => f !== feature);
+    for (const seat of isTable(s) ? seatsAt(selected.i) : [s]) {
+      seat.features = seat.features.filter((f) => f !== feature);
+      if (target.checked) seat.features.push(feature);
+    }
+  } else if (target === $("f-count")) {
+    const count = target.valueAsNumber;
+    error = Number.isInteger(count) && count >= 0 && count <= MAX_SEATS
+      ? setSeatCount(selected.i, count)
+      : `0 és ${MAX_SEATS} közötti egész számot adj meg!`;
   } else if (target === $("f-active")) {
     s.active = target.checked;
   } else if (field === "label" || field === "text") {
@@ -503,9 +720,14 @@ $("panel").addEventListener("change", ({ target }) => {
       min = horizontal ? SEAT.dx : SEAT.dy;
       max -= min;
     }
-    s[field] = round(clamp(target.valueAsNumber, min, max));
+    const value = round(clamp(target.valueAsNumber, min, max));
+    if (!isTable(s)) s[field] = value;
+    else if (/x$/.test(field) && field !== "rx") moveTo(grab(), value - s[field], 0, round);
+    else if (/y$/.test(field)) moveTo(grab(), 0, value - s[field], round);
+    else resizeTo(grab(), { ...s, [field]: value });
   }
   commit();
+  $("count-error").textContent = error;
 });
 
 codeField.addEventListener("change", () => {

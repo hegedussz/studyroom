@@ -120,6 +120,15 @@ async fn room_is_created_and_edited(db: PgPool) {
     assert!(list.contains("Q-202") && list.contains("Inaktív") && !list.contains("Q-201"));
     assert!(!admin.get_text("/book").await.contains("Q-202"));
 
+    // A wifi alapból nincs megadva; bejelölve a foglalás oldalán is látszik.
+    assert_eq!(admin.post(&room, &ROOM).await.status(), 303);
+    assert!(!admin.get_text("/book").await.contains("· wifi"));
+    let wifi = with(&ROOM, &[("wifi", "1")]);
+    assert_eq!(admin.post(&room, &wifi).await.status(), 303);
+    assert!(admin.get_text("/book").await.contains("· wifi"));
+    let page = admin.get_text(&room).await;
+    assert!(page.contains("name=\"wifi\" value=\"1\" checked"));
+
     let missing = format!("/admin/rooms/{}", Uuid::from_u128(1));
     assert_eq!(admin.get(&missing).await.status(), 404);
     assert_eq!(admin.post(&missing, &ROOM).await.status(), 404);
@@ -170,7 +179,7 @@ async fn save_plan(admin: &mut Browser, plan: &str, svg: &str, seats: &Value) ->
 }
 
 fn new_seat(label: &str, x: f32) -> Value {
-    json!({"id": null, "label": label, "x": x, "y": 80, "features": ["power", "quiet"], "active": true})
+    json!({"id": null, "label": label, "x": x, "y": 80, "features": ["ethernet", "usb", "power", "quiet"], "active": true})
 }
 
 const WALL: &str = "<rect x=\"10\" y=\"10\" class=\"wall\"/>";
@@ -230,7 +239,7 @@ async fn plan_and_seats_are_saved_together(db: PgPool) {
             .await
             .unwrap();
     assert_eq!(seats.len(), 2);
-    assert_eq!(seats[0].2, ["quiet", "power"]);
+    assert_eq!(seats[0].2, ["quiet", "power", "usb", "ethernet"]);
 
     // Két címke fel is cserélhető, a helyek azonosítója megmarad.
     let mut swapped = two.clone();

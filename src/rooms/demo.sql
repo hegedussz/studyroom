@@ -1,8 +1,8 @@
 -- Mintatermek fejlesztéshez és bemutatóhoz (a prototípus termei).
 
 WITH room AS (
-    INSERT INTO rooms (name, building, floor, floor_plan_svg)
-    VALUES ('K-101 Csendes tanulószoba', 'K épület', 1,
+    INSERT INTO rooms (name, building, floor, wifi, floor_plan_svg)
+    VALUES ('K-101 Csendes tanulószoba', 'K épület', 1, true,
             '<rect x="10" y="10" width="700" height="380" rx="6" class="wall"/><line x1="10" y1="40" x2="10" y2="360" class="window"/><text x="22" y="30">ablakok</text><text x="608" y="380">bejárat</text><rect x="40" y="195" width="660" height="168" class="zone"/><text x="620" y="356">csendes zóna</text>')
     RETURNING id
 ), hours AS (
@@ -38,8 +38,8 @@ SELECT id, label, x, y, features::text[] FROM room, (VALUES
 ) AS s (label, x, y, features);
 
 WITH room AS (
-    INSERT INTO rooms (name, building, floor, floor_plan_svg)
-    VALUES ('K-205 Közösségi tér', 'K épület', 2,
+    INSERT INTO rooms (name, building, floor, wifi, floor_plan_svg)
+    VALUES ('K-205 Közösségi tér', 'K épület', 2, true,
             '<rect x="10" y="10" width="700" height="380" rx="6" class="wall"/><line x1="10" y1="40" x2="10" y2="360" class="window"/><text x="22" y="30">ablakok</text><text x="608" y="380">bejárat</text><rect x="125" y="88" width="50" height="44" rx="6" class="table"/><rect x="425" y="88" width="50" height="44" rx="6" class="table"/><rect x="125" y="258" width="50" height="44" rx="6" class="table"/><rect x="425" y="258" width="50" height="44" rx="6" class="table"/>')
     RETURNING id
 ), hours AS (
@@ -67,8 +67,8 @@ SELECT id, label, x, y, features::text[] FROM room, (VALUES
 ) AS s (label, x, y, features);
 
 WITH room AS (
-    INSERT INTO rooms (name, building, floor, floor_plan_svg)
-    VALUES ('Q-B12 Könyvtári olvasó', 'Q épület', -1,
+    INSERT INTO rooms (name, building, floor, wifi, floor_plan_svg)
+    VALUES ('Q-B12 Könyvtári olvasó', 'Q épület', -1, true,
             '<rect x="10" y="10" width="700" height="380" rx="6" class="wall"/><line x1="10" y1="40" x2="10" y2="360" class="window"/><text x="22" y="30">ablakok</text><text x="608" y="380">bejárat</text><rect x="55" y="110" width="600" height="20" rx="4" class="table"/><rect x="55" y="250" width="600" height="20" rx="4" class="table"/>')
     RETURNING id
 ), hours AS (

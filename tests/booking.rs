@@ -235,6 +235,17 @@ async fn automatic_suggestion_and_invalid_input(db: PgPool) {
     // A K-101-ben a C1 az első hely, amely mindhármat tudja.
     assert!(page.contains("Javaslat: C1") && page.contains("3/3 igény teljesül"));
 
+    sqlx::query("UPDATE seats SET features = '{usb,ethernet}' WHERE label = 'B5'")
+        .execute(&db)
+        .await
+        .unwrap();
+    let page = anna
+        .get_text(&format!(
+            "/book?date={date}&start=10:00&minutes=60&auto=go&usb=1&ethernet=1"
+        ))
+        .await;
+    assert!(page.contains("Javaslat: B5") && page.contains("USB-töltő, RJ45-port"));
+
     let past = iso(to_local(now()).date() - Duration::days(1));
     for query in [
         format!("date={past}&start=10:00&minutes=60"),

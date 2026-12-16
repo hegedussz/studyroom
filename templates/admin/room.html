@@ -26,6 +26,8 @@
     {% endfor %}
   </fieldset>
 
+  <label><input type="checkbox" name="wifi" value="1" {% if form.wifi.is_some() %}checked{% endif %}>
+    Wifi elérhető a teremben</label>
   <label><input type="checkbox" name="active" value="1" {% if form.active.is_some() %}checked{% endif %}>
     Aktív (foglalható). Kikapcsolva új foglalás nem indítható, a meglévők érvényben maradnak.</label>
   <button class="btn primary">{% if id.is_some() %}Mentés{% else %}Mentés és tovább az alaprajzhoz{% endif %}</button>

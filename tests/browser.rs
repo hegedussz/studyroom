@@ -26,6 +26,15 @@ async fn run(db: PgPool, script: &'static str) {
     .fetch_one(&db)
     .await
     .unwrap();
+    // Korábbi foglalás egy asztal mellett.
+    sqlx::query(
+        "INSERT INTO reservations (user_id, seat_id, period)
+         SELECT u.id, s.id, tstzrange(now() - interval '2 hours', now() - interval '1 hour')
+         FROM users u, seats s WHERE s.label = 'S1-1'",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
     assert_eq!(location(&admin.get("/").await), "/book");
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
