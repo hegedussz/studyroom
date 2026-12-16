@@ -17,7 +17,7 @@
       <td>{{ r.seats }}</td>
       <td>{{ r.upcoming }}</td>
       <td>{% if r.active %}Aktív{% else %}Inaktív{% endif %}</td>
-      <td><a href="/admin/rooms/{{ r.id }}/seats" aria-label="{{ r.name }} helyei">Helyek szerkesztése</a></td>
+      <td><a href="/admin/rooms/{{ r.id }}/plan" aria-label="{{ r.name }}: alaprajz és helyek">Alaprajz és helyek</a></td>
     </tr>
     {% else %}
     <tr><td colspan="6">Még nincs terem.</td></tr>

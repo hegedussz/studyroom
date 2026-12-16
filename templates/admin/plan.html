@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Alaprajz – StudyRoom{% endblock %}
+{% block head %}<script src="/static/js/plan-editor.js" defer></script>{% endblock %}
+{% block account %}{% include "_account.html" %}{% endblock %}
+
+{% block content %}
+<h1>{{ room_name }} – alaprajz és helyek</h1>
+{% let tab = "rooms" %}{% include "admin/_nav.html" %}
+<p><a href="/admin/rooms/{{ id }}">Terem adatai és nyitvatartása</a></p>
+{% if let Some(error) = error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+{% if saved %}<p class="notice" role="status">Az alaprajzot elmentettük.</p>{% endif %}
+<noscript><p class="alert">A rajzoláshoz JavaScript kell. Nélküle az alaprajz csak SVG-kódként módosítható, a helyek nem.</p></noscript>
+
+<div class="book-layout" id="plan-editor" data-tool="select"{% if error.is_some() %} data-unsaved{% endif %}>
+  <section class="card">
+    <div class="tools" role="toolbar" aria-label="Rajzeszközök">
+      <button type="button" class="btn" data-tool="select" aria-pressed="true">Kijelölés</button>
+      <button type="button" class="btn" data-tool="wall" aria-pressed="false">Fal</button>
+      <button type="button" class="btn" data-tool="frame" aria-pressed="false">Falkeret</button>
+      <button type="button" class="btn" data-tool="window" aria-pressed="false">Ablak</button>
+      <button type="button" class="btn" data-tool="table" aria-pressed="false">Asztal</button>
+      <button type="button" class="btn" data-tool="round" aria-pressed="false">Kerek asztal</button>
+      <button type="button" class="btn" data-tool="zone" aria-pressed="false">Terület</button>
+      <button type="button" class="btn" data-tool="text" aria-pressed="false">Felirat</button>
+      <button type="button" class="btn" data-tool="seat" aria-pressed="false">Hely</button>
+    </div>
+    <div class="tools" role="toolbar" aria-label="Műveletek">
+      <button type="button" class="btn" id="insert" disabled>Beszúrás középre</button>
+      <button type="button" class="btn" id="undo" disabled>Visszavonás</button>
+      <button type="button" class="btn" id="redo" disabled>Mégis</button>
+      <button type="button" class="btn" id="remove" disabled>Törlés</button>
+    </div>
+    <div class="scroll"><svg class="plan" id="canvas" viewBox="0 0 720 400" role="group" aria-label="{{ room_name }} alaprajza">
+      <defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20"/></pattern></defs>
+      <rect class="grid" width="720" height="400" fill="url(#grid)"/>
+      <g id="shapes"></g><g id="seats"></g><g id="handles" aria-hidden="true"></g>
+    </svg></div>
+    <p class="legend"><span class="l-free">Aktív hely</span><span class="l-taken">Inaktív hely</span><span class="l-selected">Kijelölt</span></p>
+    <p class="hint" id="status" role="status"></p>
+    <details><summary>Segítség</summary>
+      <ul class="hint">
+        <li>Válassz eszközt, majd húzd meg az elemet a rajzon. Kattintásra alapméretű elem kerül oda.</li>
+        <li>Kijelölt elem: húzással mozgatható, a kék pontoknál méretezhető. Minden 5 egységes rácshoz igazodik.</li>
+        <li>Billentyűzettel: a „Beszúrás középre” gomb új elemet tesz le, a Tab lépked az elemek között, a nyilak mozgatnak (Shifttel egységenként), a Delete töröl, az Esc visszavált kijelölésre. A méret az Elem panelen írható át.</li>
+        <li>Visszavonás: Ctrl+Z, újra: Ctrl+Y.</li>
+      </ul></details>
+    <form class="form wide" id="plan-form" method="post" autocomplete="off" action="/admin/rooms/{{ id }}/plan">
+      <input type="hidden" name="version" value="{{ form.version }}">
+      <textarea name="seats" id="seats-data" hidden>{{ form.seats }}</textarea>
+      <details id="code"><summary>Alaprajz SVG-kódként</summary>
+        <label for="plan">Elemek (rect, line, circle, text; a helyek nélkül)</label>
+        <textarea id="plan" name="plan" rows="8" spellcheck="false">{{ form.plan }}</textarea></details>
+      <p><button class="btn primary">Mentés</button></p>
+    </form>
+  </section>
+
+  <aside class="card">
+    <h2 id="panel-title">Elem</h2>
+    <p class="hint" id="panel-empty">Jelölj ki egy elemet a rajzon a szerkesztéséhez.</p>
+    <div class="form" id="panel" role="group" aria-labelledby="panel-title" hidden>
+      <div data-for="label"><label for="f-label">Címke</label>
+        <input id="f-label" data-field="label" maxlength="6" autocomplete="off"></div>
+      <div data-for="text"><label for="f-text">Szöveg</label>
+        <input id="f-text" data-field="text" maxlength="60" autocomplete="off"></div>
+      <div class="pair">
+        {% for (field, title) in [("x", "x"), ("y", "y"), ("width", "Szélesség"), ("height", "Magasság"), ("x1", "Kezdőpont x"), ("y1", "Kezdőpont y"), ("x2", "Végpont x"), ("y2", "Végpont y"), ("cx", "Középpont x"), ("cy", "Középpont y"), ("r", "Sugár")] %}
+        <div data-for="{{ field }}"><label for="f-{{ field }}">{{ title }}</label>
+          <input id="f-{{ field }}" data-field="{{ field }}" type="number" step="any"></div>
+        {% endfor %}
+      </div>
+      <fieldset data-for="features"><legend>Jellemzők</legend>
+        {% for (name, title) in features %}
+        <label><input type="checkbox" data-feature="{{ name }}"> {{ title }}</label>
+        {% endfor %}
+      </fieldset>
+      <label data-for="active"><input type="checkbox" id="f-active"> Aktív (foglalható)</label>
+    </div>
+  </aside>
+</div>
+{% endblock %}

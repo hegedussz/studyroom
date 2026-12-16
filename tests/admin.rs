@@ -5,6 +5,7 @@ mod common;
 use axum::http::StatusCode;
 use common::{Browser, browser, location, text};
 use lettre::transport::stub::AsyncStubTransport;
+use serde_json::{Value, json};
 use sqlx::{PgPool, types::Uuid};
 use studyroom::{
     booking::{
@@ -27,13 +28,12 @@ async fn admin(db: &PgPool) -> Browser {
     browser
 }
 
-const ROOM: [(&str, &str); 7] = [
+const ROOM: [(&str, &str); 6] = [
     ("name", "Q-201 Olvasó"),
     ("building", "Q épület"),
     ("floor", "2"),
     ("opens_1", "08:00"),
     ("closes_1", "18:30"),
-    ("plan", "<rect x=\"10\" y=\"10\" class=\"wall\"/>"),
     ("active", "1"),
 ];
 
@@ -54,7 +54,7 @@ fn with<'a>(
 async fn create_room(admin: &mut Browser) -> String {
     let res = admin.post("/admin/rooms/new", &ROOM).await;
     assert_eq!(res.status(), 303, "{}", text(res).await);
-    location(&res).trim_end_matches("/seats").to_owned()
+    location(&res).trim_end_matches("/plan").to_owned()
 }
 
 #[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
@@ -133,8 +133,6 @@ async fn invalid_rooms_are_rejected_with_the_input_kept(db: PgPool) {
         ("floor", "második", "egész szám"),
         ("closes_1", "07:00", "Nyitvatartás (hétfő)"),
         ("closes_1", "", "Nyitvatartás (hétfő)"),
-        ("plan", "<script>alert(1)</script>", "nem használható elem"),
-        ("plan", "<rect onclick=\"x\"/>", "nem megengedett"),
     ] {
         let res = admin
             .post("/admin/rooms/new", &with(&ROOM, &[(field, value)]))
@@ -143,7 +141,6 @@ async fn invalid_rooms_are_rejected_with_the_input_kept(db: PgPool) {
         let page = text(res).await;
         assert!(page.contains(message), "{field}={value}");
         assert!(page.contains("Q épület"));
-        assert!(!page.contains("<script>alert") && !page.contains("<rect onclick"));
     }
     let rooms: i64 = sqlx::query_scalar("SELECT count(*) FROM rooms")
         .fetch_one(&db)
@@ -152,62 +149,135 @@ async fn invalid_rooms_are_rejected_with_the_input_kept(db: PgPool) {
     assert_eq!(rooms, 0);
 }
 
-#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
-async fn seats_are_placed_moved_and_deleted(db: PgPool) {
-    let mut admin = admin(&db).await;
-    let seats = create_room(&mut admin).await + "/seats";
-    let a1 = [
-        ("label", "A1"),
-        ("x", "100"),
-        ("y", "80"),
-        ("active", "1"),
-        ("power", "1"),
-        ("quiet", "1"),
+/// Az alaprajz oldal rejtett `version` mezője.
+async fn plan_version(admin: &mut Browser, plan: &str) -> String {
+    let page = admin.get_text(plan).await;
+    let (_, rest) = page.split_once("name=\"version\" value=\"").unwrap();
+    rest.split_once('"').unwrap().0.to_owned()
+}
+
+/// Az alaprajz mentése a most érvényes verzióval.
+async fn save_plan(admin: &mut Browser, plan: &str, svg: &str, seats: &Value) -> (u16, String) {
+    let version = plan_version(admin, plan).await;
+    let seats = seats.to_string();
+    let form = [
+        ("version", version.as_str()),
+        ("plan", svg),
+        ("seats", seats.as_str()),
     ];
-    assert_eq!(admin.post(&seats, &a1).await.status(), 303);
+    let res = admin.post(plan, &form).await;
+    (res.status().as_u16(), text(res).await)
+}
 
-    for (changes, message) in [
-        (vec![("x", "300")], "már van ilyen címkéjű"),
-        (vec![("label", "A2"), ("x", "120")], "fedné a(z) A1 helyet"),
-        (vec![("label", "A2"), ("x", "5")], "nem fér rá"),
-        (vec![("label", "A2"), ("x", "NaN")], "nem fér rá"),
-        (vec![("label", "A2"), ("x", "")], "Jelöld ki"),
-        (vec![("label", ""), ("x", "300")], "1–6 karakter"),
+fn new_seat(label: &str, x: f32) -> Value {
+    json!({"id": null, "label": label, "x": x, "y": 80, "features": ["power", "quiet"], "active": true})
+}
+
+const WALL: &str = "<rect x=\"10\" y=\"10\" class=\"wall\"/>";
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn plan_and_seats_are_saved_together(db: PgPool) {
+    let mut admin = admin(&db).await;
+    let room = create_room(&mut admin).await;
+    let plan = format!("{room}/plan");
+    let two = json!([new_seat("A1", 100.0), new_seat("A2", 200.0)]);
+    let (status, _) = save_plan(&mut admin, &plan, WALL, &two).await;
+    assert_eq!(status, 303);
+
+    // Hibás mentésnél semmi nem változik, és a beküldött adat megmarad.
+    let mut bad_id = new_seat("A3", 300.0);
+    bad_id["id"] = json!(Uuid::from_u128(1));
+    for (svg, seats, status, message) in [
+        (
+            "<script>alert(1)</script>",
+            json!([]),
+            422,
+            "nem használható elem",
+        ),
+        ("<rect onclick=\"x\"/>", json!([]), 422, "nem megengedett"),
+        (
+            WALL,
+            json!([new_seat("B1", 100.0), new_seat("B1", 200.0)]),
+            422,
+            "Több helynek is B1",
+        ),
+        (
+            WALL,
+            json!([new_seat("B1", 100.0), new_seat("B2", 120.0)]),
+            422,
+            "fedi egymást",
+        ),
+        (WALL, json!([new_seat("B1", 5.0)]), 422, "nem fér rá"),
+        (WALL, json!([new_seat(" ", 100.0)]), 422, "1–6 karakter"),
+        (
+            WALL,
+            json!([new_seat("ABCDEFG", 100.0)]),
+            422,
+            "1–6 karakter",
+        ),
+        (WALL, json!([{"label": "B1"}]), 422, "adatai hibásak"),
+        (WALL, json!([bad_id]), 409, "közben más is módosította"),
     ] {
-        let res = admin.post(&seats, &with(&a1, &changes)).await;
-        assert_eq!(res.status(), 422, "{changes:?}");
-        assert!(text(res).await.contains(message), "{changes:?}");
+        let (got, page) = save_plan(&mut admin, &plan, svg, &seats).await;
+        assert_eq!(got, status, "{message}");
+        assert!(page.contains(message), "{message}");
+        assert!(page.contains("data-unsaved"));
+        assert!(!page.contains("<script>alert") && !page.contains("<rect onclick"));
     }
+    let seats: Vec<(Uuid, String, Vec<String>)> =
+        sqlx::query_as("SELECT id, label, features FROM seats ORDER BY label")
+            .fetch_all(&db)
+            .await
+            .unwrap();
+    assert_eq!(seats.len(), 2);
+    assert_eq!(seats[0].2, ["quiet", "power"]);
 
-    let id: Uuid = sqlx::query_scalar("SELECT id FROM seats")
-        .fetch_one(&db)
-        .await
-        .unwrap();
-    let id = id.to_string();
-    let page = admin.get_text(&format!("{seats}?seat={id}")).await;
-    assert!(page.contains("translate(100 80)") && page.contains("Hely szerkesztése"));
-    // Saját magát nem fedi.
-    let moved = with(&a1, &[("seat", id.as_str()), ("x", "110"), ("label", "B1")]);
-    assert_eq!(admin.post(&seats, &moved).await.status(), 303);
-    let (label, x, features): (String, f32, Vec<String>) =
-        sqlx::query_as("SELECT label, x, features FROM seats")
+    // Két címke fel is cserélhető, a helyek azonosítója megmarad.
+    let mut swapped = two.clone();
+    swapped[0]["id"] = json!(seats[1].0);
+    swapped[1]["id"] = json!(seats[0].0);
+    swapped[1]["active"] = json!(false);
+    let (status, _) = save_plan(&mut admin, &plan, WALL, &swapped).await;
+    assert_eq!(status, 303);
+    let first: (String, f32, bool) =
+        sqlx::query_as("SELECT label, x, active FROM seats WHERE id = $1")
+            .bind(seats[0].0)
             .fetch_one(&db)
             .await
             .unwrap();
-    assert_eq!((label.as_str(), x), ("B1", 110.0));
-    assert_eq!(features, ["quiet", "power"]);
+    assert_eq!(first, ("A2".into(), 200.0, false));
 
-    // Másik terem útvonalán nem módosítható.
-    let other = create_room(&mut admin).await + "/seats";
-    assert_eq!(admin.post(&other, &moved).await.status(), 404);
-    assert_eq!(
-        admin
-            .post(&format!("{other}/{id}/delete"), &[])
-            .await
-            .status(),
-        404
-    );
+    // A terem adatainak mentése a rajzot nem érinti.
+    assert_eq!(admin.post(&room, &ROOM).await.status(), 303);
+    assert!(admin.get_text(&plan).await.contains("&#60;rect x="));
 
+    // Másik terem útvonalán a hely nem módosítható.
+    let other = create_room(&mut admin).await + "/plan";
+    assert_eq!(save_plan(&mut admin, &other, WALL, &swapped).await.0, 409);
+    let missing = format!("/admin/rooms/{}/plan", Uuid::from_u128(1));
+    assert_eq!(admin.get(&missing).await.status(), 404);
+}
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn plan_changes_of_others_are_not_overwritten(db: PgPool) {
+    let mut admin = admin(&db).await;
+    let plan = create_room(&mut admin).await + "/plan";
+    let old = plan_version(&mut admin, &plan).await;
+    let seats = json!([new_seat("A1", 100.0)]);
+    assert_eq!(save_plan(&mut admin, &plan, WALL, &seats).await.0, 303);
+
+    let form = [("version", old.as_str()), ("plan", ""), ("seats", "[]")];
+    let res = admin.post(&plan, &form).await;
+    assert_eq!(res.status(), 409);
+    assert_eq!(count(&db, "SELECT count(*) FROM seats").await, 1);
+}
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn seats_with_reservations_are_not_deleted(db: PgPool) {
+    let mut admin = admin(&db).await;
+    let plan = create_room(&mut admin).await + "/plan";
+    let seats = json!([new_seat("A1", 100.0)]);
+    assert_eq!(save_plan(&mut admin, &plan, WALL, &seats).await.0, 303);
     sqlx::query(
         "INSERT INTO reservations (user_id, seat_id, period)
          SELECT u.id, s.id, tstzrange(now(), now() + interval '1 hour') FROM users u, seats s",
@@ -215,16 +285,16 @@ async fn seats_are_placed_moved_and_deleted(db: PgPool) {
     .execute(&db)
     .await
     .unwrap();
-    let delete = format!("{seats}/{id}/delete");
-    let res = admin.post(&delete, &[]).await;
-    assert_eq!(res.status(), 409);
-    assert!(text(res).await.contains("inaktívra"));
+    let (status, page) = save_plan(&mut admin, &plan, WALL, &json!([])).await;
+    assert_eq!(status, 422);
+    assert!(page.contains("A(z) A1 helyre már volt foglalás"));
+
     sqlx::query("DELETE FROM reservations")
         .execute(&db)
         .await
         .unwrap();
-    assert_eq!(admin.post(&delete, &[]).await.status(), 303);
-    assert_eq!(admin.post(&delete, &[]).await.status(), 404);
+    assert_eq!(save_plan(&mut admin, &plan, WALL, &json!([])).await.0, 303);
+    assert_eq!(count(&db, "SELECT count(*) FROM seats").await, 0);
 }
 
 fn tomorrow() -> String {
