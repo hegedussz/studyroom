@@ -58,6 +58,7 @@ mod tests {
                 building: "K".into(),
                 floor: 0,
                 floor_plan_svg: String::new(),
+                wifi: false,
                 opens: None,
                 closes: None,
             },

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT name, building, floor, active FROM rooms WHERE id = $1",
+  "query": "SELECT name, building, floor, wifi, active FROM rooms WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -38,6 +38,17 @@
       },
       {
         "ordinal": 3,
+        "name": "wifi",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "rooms",
+            "name": "wifi"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "active",
         "type_info": "Bool",
         "origin": {
@@ -57,8 +68,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "0d45e793a43120e70c73acb027b79c8adf29d4643ba200fbdff067f72504832b"
+  "hash": "0034028c8421478100f6702e2f1b0c280f901c4279ceb707e66ff5ffabadec5b"
 }

@@ -47,6 +47,7 @@ struct RoomForm {
     name: String,
     building: String,
     floor: String,
+    wifi: Option<String>,
     active: Option<String>,
     /// `opens_1`…`closes_7`
     #[serde(flatten)]
@@ -79,6 +80,7 @@ impl RoomForm {
             name: room.name,
             building: room.building,
             floor: room.floor.to_string(),
+            wifi: room.wifi.then(|| "1".into()),
             active: room.active.then(|| "1".into()),
             hours,
         }
@@ -134,6 +136,7 @@ impl RoomForm {
                 name,
                 building,
                 floor,
+                wifi: self.wifi.is_some(),
                 active: self.active.is_some(),
                 hours,
             }),

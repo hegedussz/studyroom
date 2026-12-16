@@ -50,12 +50,14 @@ struct BookQuery {
     auto: String,
     quiet: String,
     power: String,
+    usb: String,
+    ethernet: String,
     window: String,
     any_room: String,
 }
 
 impl BookQuery {
-    fn fields(&self) -> [(&'static str, &str); 11] {
+    fn fields(&self) -> [(&'static str, &str); 13] {
         [
             ("date", &self.date),
             ("start", &self.start),
@@ -66,6 +68,8 @@ impl BookQuery {
             ("auto", &self.auto),
             ("quiet", &self.quiet),
             ("power", &self.power),
+            ("usb", &self.usb),
+            ("ethernet", &self.ethernet),
             ("window", &self.window),
             ("any_room", &self.any_room),
         ]
@@ -102,6 +106,8 @@ impl BookQuery {
         [
             ("quiet", &self.quiet),
             ("power", &self.power),
+            ("usb", &self.usb),
+            ("ethernet", &self.ethernet),
             ("window", &self.window),
         ]
         .into_iter()

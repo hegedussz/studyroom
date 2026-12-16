@@ -135,7 +135,7 @@ flowchart TB
 ### Automatikus helyválasztás (SeatAllocator)
 
 Bemenet: időintervallum, opcionális terem, igények halmaza
-(`quiet`, `power`, `window`, ...).
+(`quiet`, `power`, `usb`, `ethernet`, `window`).
 
 1. `AvailabilityQuery` → az intervallumban szabad helyek (opcionálisan teremre szűrve).
 2. Minden helyre pontszám: `score = 10 × teljesült_igények − 1 × hiányzó_igények + 0.1 × terem_szabad_aránya`
@@ -179,6 +179,7 @@ classDiagram
         +String building
         +i16 floor
         +String floor_plan_svg
+        +bool wifi
         +bool active
     }
     class OpeningHours {
@@ -198,6 +199,8 @@ classDiagram
         <<enumeration>>
         QUIET
         POWER
+        USB
+        ETHERNET
         WINDOW
         MONITOR
         ACCESSIBLE
@@ -281,6 +284,7 @@ erDiagram
         text building
         smallint floor
         text floor_plan_svg
+        bool wifi
         bool active
     }
     opening_hours {

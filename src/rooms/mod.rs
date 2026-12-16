@@ -18,6 +18,7 @@ pub struct Room {
     pub floor: i16,
     /// SVG-részlet a 720×400-as alaprajzhoz (falak, ablakok, asztalok).
     pub floor_plan_svg: String,
+    pub wifi: bool,
     /// Nyitvatartás a lekérdezett napon; `None`: zárva.
     pub opens: Option<Time>,
     pub closes: Option<Time>,
@@ -77,9 +78,11 @@ impl Seat {
     }
 }
 
-pub const FEATURES: [(&str, &str); 5] = [
+pub const FEATURES: [(&str, &str); 7] = [
     ("quiet", "csendes zóna"),
     ("power", "konnektor"),
+    ("usb", "USB-töltő"),
+    ("ethernet", "RJ45-port"),
     ("window", "ablak mellett"),
     ("monitor", "monitor"),
     ("accessible", "akadálymentes"),
@@ -107,7 +110,7 @@ impl RoomAvailability {
 pub async fn availability(db: &PgPool, slot: &Slot) -> sqlx::Result<Vec<RoomAvailability>> {
     let rooms = sqlx::query_as!(
         Room,
-        r#"SELECT r.id, r.name, r.building, r.floor, r.floor_plan_svg,
+        r#"SELECT r.id, r.name, r.building, r.floor, r.floor_plan_svg, r.wifi,
                   h.opens AS "opens?", h.closes AS "closes?"
            FROM rooms r
            LEFT JOIN opening_hours h ON h.room_id = r.id AND h.weekday = $1

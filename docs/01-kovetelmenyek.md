@@ -65,7 +65,7 @@ A történetek GitHub issue-ként kerülnek a backlogba (lásd
 | --- | --- | --- | --- |
 | US-10 | Hallgatóként látni szeretném, melyik teremben hány szabad hely van egy adott időpontban. | Dátum + kezdés + időtartam szűrő; termenként szabad/összes hely | Must |
 | US-11 | Hallgatóként a terem alaprajzán szeretnék helyet választani. | SVG-alaprajz; a szabad, foglalt és kiválasztott hely eltérő színű; foglalt helyre nem lehet kattintani | Must |
-| US-12 | Hallgatóként azt szeretném, hogy a rendszer válasszon nekem helyet a megadott igényeim szerint. | Igények: csendes zóna, konnektor, ablak mellett, terem; ha nincs pontos találat, a legjobb részleges találatot ajánlja fel | Should |
+| US-12 | Hallgatóként azt szeretném, hogy a rendszer válasszon nekem helyet a megadott igényeim szerint. | Igények: csendes zóna, konnektor, USB-töltő, RJ45-port, ablak mellett, terem; ha nincs pontos találat, a legjobb részleges találatot ajánlja fel | Should |
 | US-13 | Hallgatóként le szeretném mondani a foglalásomat. | Kezdés előtt bármikor lemondható; a hely azonnal felszabadul | Must |
 | US-14 | Hallgatóként látni szeretném az aktív és a korábbi foglalásaimat. | Két lista: közelgő / korábbi | Must |
 | US-15 | Ne lehessen ugyanarra a helyre átfedő foglalás – egyszerre kattintó felhasználók esetén sem. | Adatbázisszintű garancia; a második kérés barátságos hibaüzenetet kap | Must |
@@ -84,8 +84,8 @@ A történetek GitHub issue-ként kerülnek a backlogba (lásd
 
 | ID | Történet | Elfogadási feltételek | Prio |
 | --- | --- | --- | --- |
-| US-30 | Adminként termet szeretnék létrehozni és szerkeszteni. | Név, épület, emelet, nyitvatartás; az alaprajz egérrel és billentyűzettel is megrajzolható | Must |
-| US-31 | Adminként helyeket szeretnék elhelyezni az alaprajzon. | A helyek ugyanazon a rajzon vehetők fel és húzhatók; címke, tulajdonságok | Should |
+| US-30 | Adminként termet szeretnék létrehozni és szerkeszteni. | Név, épület, emelet, wifi, nyitvatartás; az alaprajz egérrel és billentyűzettel is megrajzolható | Must |
+| US-31 | Adminként helyeket szeretnék elhelyezni az alaprajzon. | A helyek ugyanazon a rajzon vehetők fel és húzhatók; asztalonként megadható a helyek száma; címke, tulajdonságok (pl. konnektor, USB-töltő, RJ45-port) | Should |
 | US-32 | Adminként hely/terem ideiglenesen lezárható legyen (pl. takarítás). | Lezárás időintervallumra; az érintett foglalók e-mailt kapnak | Could |
 | US-33 | Adminként foglalási szabályokat szeretnék beállítani. | Max. időtartam, max. előre foglalás (nap), max. aktív foglalás/fő | Should |
 | US-34 | Adminként kihasználtsági statisztikát szeretnék látni. | Terem × nap/óra hőtérkép | Could |

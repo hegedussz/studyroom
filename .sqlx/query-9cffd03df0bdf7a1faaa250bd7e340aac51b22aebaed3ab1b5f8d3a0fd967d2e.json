@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT r.id, r.name, r.building, r.floor, r.floor_plan_svg,\n                  h.opens AS \"opens?\", h.closes AS \"closes?\"\n           FROM rooms r\n           LEFT JOIN opening_hours h ON h.room_id = r.id AND h.weekday = $1\n           WHERE r.active\n           ORDER BY r.building, r.name",
+  "query": "SELECT r.id, r.name, r.building, r.floor, r.floor_plan_svg, r.wifi,\n                  h.opens AS \"opens?\", h.closes AS \"closes?\"\n           FROM rooms r\n           LEFT JOIN opening_hours h ON h.room_id = r.id AND h.weekday = $1\n           WHERE r.active\n           ORDER BY r.building, r.name",
   "describe": {
     "columns": [
       {
@@ -60,6 +60,17 @@
       },
       {
         "ordinal": 5,
+        "name": "wifi",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "rooms",
+            "name": "wifi"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "opens?",
         "type_info": "Time",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "closes?",
         "type_info": "Time",
         "origin": {
@@ -93,8 +104,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "556c3043f0bbc1532060dbc38ab1bed673cfa2ca86398529f2bcaf0c248947c1"
+  "hash": "9cffd03df0bdf7a1faaa250bd7e340aac51b22aebaed3ab1b5f8d3a0fd967d2e"
 }

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO rooms (name, building, floor, floor_plan_svg, active)\n                 VALUES ($1, $2, $3, $4, $5) RETURNING id",
+  "query": "UPDATE rooms SET name = $2, building = $3, floor = $4, active = $5, wifi = $6\n                 WHERE id = $1 RETURNING id",
   "describe": {
     "columns": [
       {
@@ -17,10 +17,11 @@
     ],
     "parameters": {
       "Left": [
+        "Uuid",
         "Text",
         "Text",
         "Int2",
-        "Text",
+        "Bool",
         "Bool"
       ]
     },
@@ -28,5 +29,5 @@
       false
     ]
   },
-  "hash": "dd7b3138d723ce6809940127a6e6e32d829e20dcb10784cc65ab053354582231"
+  "hash": "63b986e652e2dffab35526d44501a288d5e07e01a01b85ffaebdbe36f3c37161"
 }

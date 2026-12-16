@@ -19,6 +19,7 @@ pub struct RoomData {
     pub name: String,
     pub building: String,
     pub floor: i16,
+    pub wifi: bool,
     pub active: bool,
     pub hours: Hours,
 }
@@ -58,7 +59,7 @@ pub async fn list(db: &PgPool, now: OffsetDateTime) -> sqlx::Result<Vec<RoomSumm
 
 pub async fn get(db: &PgPool, id: Uuid) -> sqlx::Result<Option<RoomData>> {
     let Some(room) = sqlx::query!(
-        "SELECT name, building, floor, active FROM rooms WHERE id = $1",
+        "SELECT name, building, floor, wifi, active FROM rooms WHERE id = $1",
         id
     )
     .fetch_optional(db)
@@ -80,6 +81,7 @@ pub async fn get(db: &PgPool, id: Uuid) -> sqlx::Result<Option<RoomData>> {
         name: room.name,
         building: room.building,
         floor: room.floor,
+        wifi: room.wifi,
         active: room.active,
         hours,
     }))
@@ -92,26 +94,28 @@ pub async fn save(db: &PgPool, id: Option<Uuid>, room: &RoomData) -> sqlx::Resul
     let saved = match id {
         None => Some(
             sqlx::query_scalar!(
-                "INSERT INTO rooms (name, building, floor, floor_plan_svg, active)
-                 VALUES ($1, $2, $3, $4, $5) RETURNING id",
+                "INSERT INTO rooms (name, building, floor, floor_plan_svg, active, wifi)
+                 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
                 room.name,
                 room.building,
                 room.floor,
                 plan::EMPTY_PLAN,
-                room.active
+                room.active,
+                room.wifi
             )
             .fetch_one(&mut *tx)
             .await?,
         ),
         Some(id) => {
             sqlx::query_scalar!(
-                "UPDATE rooms SET name = $2, building = $3, floor = $4, active = $5
+                "UPDATE rooms SET name = $2, building = $3, floor = $4, active = $5, wifi = $6
                  WHERE id = $1 RETURNING id",
                 id,
                 room.name,
                 room.building,
                 room.floor,
-                room.active
+                room.active,
+                room.wifi
             )
             .fetch_optional(&mut *tx)
             .await?
