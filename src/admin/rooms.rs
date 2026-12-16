@@ -17,10 +17,7 @@ use time::OffsetDateTime;
 use crate::{
     AppState,
     auth::User,
-    rooms::{
-        edit::{self, Hours, RoomData, RoomSummary},
-        plan,
-    },
+    rooms::edit::{self, Hours, RoomData, RoomSummary},
     slot::{WEEKDAYS, hm, parse_hm},
     web::{AppError, AppResult, render},
 };
@@ -50,7 +47,6 @@ struct RoomForm {
     name: String,
     building: String,
     floor: String,
-    plan: String,
     active: Option<String>,
     /// `opens_1`…`closes_7`
     #[serde(flatten)]
@@ -61,7 +57,6 @@ impl RoomForm {
     fn empty() -> Self {
         let mut form = Self {
             floor: "0".into(),
-            plan: plan::EMPTY_PLAN.into(),
             active: Some("1".into()),
             ..Self::default()
         };
@@ -84,8 +79,6 @@ impl RoomForm {
             name: room.name,
             building: room.building,
             floor: room.floor.to_string(),
-            // Soronként egy elem, hogy szerkeszthető legyen.
-            plan: plan::sanitize(&room.floor_plan_svg).unwrap_or(room.floor_plan_svg),
             active: room.active.then(|| "1".into()),
             hours,
         }
@@ -136,16 +129,11 @@ impl RoomForm {
                 )),
             }
         }
-        let floor_plan_svg = plan::sanitize(&self.plan).unwrap_or_else(|err| {
-            errors.push(err);
-            String::new()
-        });
         match floor {
             Some(floor) if errors.is_empty() => Ok(RoomData {
                 name,
                 building,
                 floor,
-                floor_plan_svg,
                 active: self.active.is_some(),
                 hours,
             }),
@@ -208,7 +196,7 @@ async fn save(
         .ok_or(AppError::NotFound)?;
     tracing::info!(room_id = %saved, admin_id = %user.id, "terem mentve");
     let next = match id {
-        None => format!("/admin/rooms/{saved}/seats"),
+        None => format!("/admin/rooms/{saved}/plan"),
         Some(_) => "/admin/rooms".into(),
     };
     Ok(Redirect::to(&next).into_response())

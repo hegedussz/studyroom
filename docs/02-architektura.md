@@ -506,7 +506,7 @@ flowchart LR
 | Migrációk | `sqlx migrate`, induláskor automatikusan lefut |
 | Időkezelés | `time` crate, DB-ben `timestamptz` (UTC), megjelenítés Europe/Budapest zónában |
 | Biztonság | CSRF-védelem a `Sec-Fetch-Site`/`Origin` fejléc alapján (`tower-http`), szigorú CSP, `SameSite=Lax` süti, admin végpontok szerepkör-ellenőrzéssel, az alaprajz SVG-je mentéskor fehérlistával szűrve, rate limit a `/reservations` végponton (`tower-governor`) |
-| Tesztelés | Egységtesztek (policy, allocator); integrációs tesztek valódi PostgreSQL-lel (`sqlx::test`, CI service container); E2E füstteszt `docker compose` ellen |
+| Tesztelés | Egységtesztek (policy, allocator); integrációs tesztek valódi PostgreSQL-lel (`sqlx::test`, CI service container); az alaprajz-szerkesztő böngészős tesztje (Playwright); E2E füstteszt `docker compose` ellen |
 
 ## 2.10 HTTP végpontok (vázlat)
 

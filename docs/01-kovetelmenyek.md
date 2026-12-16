@@ -84,8 +84,8 @@ A történetek GitHub issue-ként kerülnek a backlogba (lásd
 
 | ID | Történet | Elfogadási feltételek | Prio |
 | --- | --- | --- | --- |
-| US-30 | Adminként termet szeretnék létrehozni és szerkeszteni. | Név, épület, emelet, nyitvatartás, alaprajz | Must |
-| US-31 | Adminként helyeket szeretnék elhelyezni az alaprajzon. | Hely címke, x/y koordináta, tulajdonságok | Should |
+| US-30 | Adminként termet szeretnék létrehozni és szerkeszteni. | Név, épület, emelet, nyitvatartás; az alaprajz egérrel és billentyűzettel is megrajzolható | Must |
+| US-31 | Adminként helyeket szeretnék elhelyezni az alaprajzon. | A helyek ugyanazon a rajzon vehetők fel és húzhatók; címke, tulajdonságok | Should |
 | US-32 | Adminként hely/terem ideiglenesen lezárható legyen (pl. takarítás). | Lezárás időintervallumra; az érintett foglalók e-mailt kapnak | Could |
 | US-33 | Adminként foglalási szabályokat szeretnék beállítani. | Max. időtartam, max. előre foglalás (nap), max. aktív foglalás/fő | Should |
 | US-34 | Adminként kihasználtsági statisztikát szeretnék látni. | Terem × nap/óra hőtérkép | Could |

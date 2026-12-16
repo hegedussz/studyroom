@@ -3,9 +3,9 @@
 //! US-30..34. Itt csak a felület van; az adatokat a felelős modul kezeli.
 
 mod closures;
+mod plan;
 mod policy;
 mod rooms;
-mod seats;
 mod stats;
 
 use axum::{
@@ -27,7 +27,7 @@ pub fn routes(state: &AppState) -> Router<AppState> {
     Router::new()
         .route("/admin", get(|| async { Redirect::to("/admin/rooms") }))
         .merge(rooms::routes())
-        .merge(seats::routes())
+        .merge(plan::routes())
         .merge(closures::routes())
         .merge(policy::routes())
         .merge(stats::routes())

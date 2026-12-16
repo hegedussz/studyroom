@@ -1,11 +1,10 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE seats SET label = $3, x = $4, y = $5, features = $6, active = $7\n         WHERE id = $1 AND room_id = $2",
+  "query": "INSERT INTO seats (room_id, label, x, y, features, active)\n                     VALUES ($1, $2, $3, $4, $5, $6)",
   "describe": {
     "columns": [],
     "parameters": {
       "Left": [
-        "Uuid",
         "Uuid",
         "Text",
         "Float4",
@@ -16,5 +15,5 @@
     },
     "nullable": []
   },
-  "hash": "786c898c629bbed4c0c224a32d66b505e904a410bbc9f7664d8b4b969bb53fc4"
+  "hash": "e9ef857751ccd59f90e7b25417d170e4c297b8813ab72d357b87ecb9168d604f"
 }

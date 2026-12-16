@@ -411,15 +411,99 @@ ul.alert {
   padding-left: 2rem;
 }
 
-.plan.editable {
+[hidden] {
+  display: none !important;
+}
+
+/* Alaprajz-szerkesztő */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+}
+
+.tools .btn {
+  padding: 0.375rem 0.75rem;
+}
+
+.tools .btn[aria-pressed="true"] {
+  border-color: var(--selected);
+  background: var(--selected);
+  color: #fff;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.plan .grid {
+  pointer-events: none;
+}
+
+.plan pattern path {
+  fill: none;
+  stroke: #e6eaf0;
+}
+
+.plan:focus {
+  outline: none;
+}
+
+.plan .item {
+  cursor: move;
+  touch-action: none;
+}
+
+.plan .item:focus {
+  outline: none;
+}
+
+.plan .item:focus-visible > :first-child,
+.plan .item.current > :first-child {
+  stroke: var(--selected);
+}
+
+.plan text {
+  user-select: none;
+}
+
+.plan .item.current > text {
+  fill: var(--selected);
+  stroke: none;
+}
+
+.plan .item.seat:focus-visible rect {
+  stroke: #111;
+  stroke-width: 3;
+}
+
+.plan .hit {
+  fill: transparent;
+}
+
+.plan .hit.line {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16;
+}
+
+#handles circle {
+  fill: #fff;
+  stroke: var(--selected);
+  stroke-width: 2;
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* Rajzolás közben a meglévő elemek fölött is új elem kezdhető. */
+#plan-editor:not([data-tool="select"]) .plan {
   cursor: crosshair;
+  touch-action: none;
 }
 
-.plan .hidden {
-  display: none;
-}
-
-#seat-marker {
+#plan-editor:not([data-tool="select"]) :is(.item, #handles) {
   pointer-events: none;
 }
 
