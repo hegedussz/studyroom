@@ -1,5 +1,6 @@
 <nav class="nav" aria-label="Fő menü">
   <a href="/book"{% if section == "book" %} aria-current="true"{% endif %}>Foglalás</a>
+  <a href="/reservations"{% if section == "reservations" %} aria-current="true"{% endif %}>Saját foglalások</a>
   {% if user.is_admin() %}<a href="/admin/rooms"{% if section == "admin" %} aria-current="true"{% endif %}>Admin</a>{% endif %}
 </nav>
 <div class="account">
