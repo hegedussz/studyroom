@@ -7,10 +7,12 @@
 mod error;
 mod health;
 mod pages;
+mod request_id;
 
 use axum::{
     Router,
     http::{HeaderValue, header::CACHE_CONTROL},
+    middleware::from_fn,
 };
 use tower_http::{
     csrf::CsrfLayer, services::ServeDir, set_header::SetResponseHeaderLayer, trace::TraceLayer,
@@ -45,5 +47,6 @@ pub fn app(state: AppState) -> Router {
         .merge(health::routes())
         .nest("/static", static_files())
         .layer(TraceLayer::new_for_http())
+        .layer(from_fn(request_id::request_id))
         .with_state(state)
 }

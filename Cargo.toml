@@ -22,9 +22,9 @@ tower-http = { version = "0.7.1", features = ["trace", "fs", "csrf", "set-header
 tower-sessions = { version = "0.15.0", default-features = false, features = ["axum-core"] }
 tower-sessions-sqlx-store = { version = "0.16.0", features = ["postgres"] }
 tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt", "json"] }
 url = "2.5.9"
-uuid = { version = "1.26.1", default-features = false, features = ["serde"] }
+uuid = { version = "1.26.1", default-features = false, features = ["serde", "v4"] }
 
 [dev-dependencies]
 http-body-util = "0.1.5"

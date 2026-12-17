@@ -4,7 +4,7 @@
 | --- | --- |
 | Konfiguráció | 12-factor: környezeti változók (`DATABASE_URL`, `OIDC_ISSUER`, `OIDC_INTERNAL_URL`, `OIDC_CLIENT_ID/SECRET`, `SMTP_URL`, `MAIL_FROM`, `BASE_URL`, `LOGIN_PROVIDERS`); `.env.example` a repóban |
 | Hibakezelés | `thiserror` domainhibák → `IntoResponse` leképezés; felhasználóbarát hibaoldalak |
-| Naplózás | `tracing` + `tracing-subscriber`, szöveges; JSON és kérésazonosító tervezett ([#79](https://github.com/hegedussz/studyroom/issues/79)) |
+| Naplózás | `tracing` + `tracing-subscriber`, élesben JSON (`LOG_FORMAT=json`), fejlesztéskor szöveg; kérésenkénti azonosító a naplóban és az `x-request-id` fejlécben |
 | Migrációk | `sqlx migrate`, induláskor automatikusan lefut |
 | Időkezelés | `time` crate, DB-ben `timestamptz` (UTC), megjelenítés Europe/Budapest zónában |
 | Biztonság | CSRF-védelem a `Sec-Fetch-Site`/`Origin` fejléc alapján (`tower-http`), szigorú CSP (Caddy), `SameSite=Lax` süti, admin végpontok szerepkör-ellenőrzéssel, az alaprajz SVG-je mentéskor fehérlistával szűrve, kéréskorlátozás a `/reservations` végponton tervezett ([#80](https://github.com/hegedussz/studyroom/issues/80)) |
@@ -27,4 +27,5 @@
 | POST | `/reservations/{id}/cancel` | Lemondás | tulajdonos |
 | GET | `/reservations/{id}/foglalas.ics` | Naptárfájl | tulajdonos |
 | * | `/admin/**` | Termek, helyek, lezárások, szabályok, statisztika | admin |
-| GET | `/healthz` | Állapotellenőrzés az adatbázissal együtt; `/readyz` tervezett ([#79](https://github.com/hegedussz/studyroom/issues/79)) | nyilvános |
+| GET | `/healthz` | Él a folyamat | nyilvános |
+| GET | `/readyz` | Az adatbázis is elérhető; a Docker és az élesítés ezt figyeli | nyilvános |
