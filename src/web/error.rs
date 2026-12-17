@@ -1,6 +1,6 @@
 use askama::Template;
 use axum::{
-    http::StatusCode,
+    http::{StatusCode, header::RETRY_AFTER},
     response::{Html, IntoResponse, Redirect, Response},
 };
 
@@ -29,6 +29,9 @@ pub enum AppError {
     BadRequest(String),
     #[error("{0}")]
     Conflict(String),
+    /// Ennyi idő múlva próbálkozhat újra.
+    #[error("túl sok kérés")]
+    TooManyRequests(std::time::Duration),
     #[error("nincs jogosultság")]
     Forbidden,
     /// Nincs belépve: a kezdőlapra irányítjuk, ott vannak a belépés gombok.
@@ -54,6 +57,14 @@ impl IntoResponse for AppError {
             ),
             Self::BadRequest(msg) => page(StatusCode::BAD_REQUEST, &msg),
             Self::Conflict(msg) => page(StatusCode::CONFLICT, &msg),
+            Self::TooManyRequests(wait) => {
+                let seconds = wait.as_secs() + 1;
+                let message = format!(
+                    "Túl sok foglalási kérést küldtél. Próbáld újra {seconds} másodperc múlva!"
+                );
+                let headers = [(RETRY_AFTER, seconds.to_string())];
+                (headers, page(StatusCode::TOO_MANY_REQUESTS, &message)).into_response()
+            }
             Self::Unauthenticated => Redirect::to("/").into_response(),
             err => {
                 tracing::error!(error = ?err, "belső hiba");

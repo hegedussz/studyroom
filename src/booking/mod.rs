@@ -4,6 +4,7 @@
 
 mod allocator;
 pub mod closure;
+mod limit;
 mod policy;
 mod routes;
 mod rules;

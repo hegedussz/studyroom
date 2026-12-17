@@ -7,7 +7,7 @@
 | Naplózás | `tracing` + `tracing-subscriber`, élesben JSON (`LOG_FORMAT=json`), fejlesztéskor szöveg; kérésenkénti azonosító a naplóban és az `x-request-id` fejlécben |
 | Migrációk | `sqlx migrate`, induláskor automatikusan lefut |
 | Időkezelés | `time` crate, DB-ben `timestamptz` (UTC), megjelenítés Europe/Budapest zónában |
-| Biztonság | CSRF-védelem a `Sec-Fetch-Site`/`Origin` fejléc alapján (`tower-http`), szigorú CSP (Caddy), `SameSite=Lax` süti, admin végpontok szerepkör-ellenőrzéssel, az alaprajz SVG-je mentéskor fehérlistával szűrve, kéréskorlátozás a `/reservations` végponton tervezett ([#80](https://github.com/hegedussz/studyroom/issues/80)) |
+| Biztonság | CSRF-védelem a `Sec-Fetch-Site`/`Origin` fejléc alapján (`tower-http`), szigorú CSP (Caddy), `SameSite=Lax` süti, admin végpontok szerepkör-ellenőrzéssel, az alaprajz SVG-je mentéskor fehérlistával szűrve, felhasználónként percenként legfeljebb 10 foglalási kérés (`booking::limit`, a processz memóriájában; efölött 429) |
 | Tesztelés | Egységtesztek (szabályok, helyválasztás, alaprajz, időkezelés, statisztika); integrációs tesztek valódi PostgreSQL-lel (`sqlx::test`, CI service container); böngészős teszt az alaprajz-szerkesztőre és a megjelenésre (Playwright); az elkészült image próbaindítása a CI-ban |
 
 ## HTTP végpontok
