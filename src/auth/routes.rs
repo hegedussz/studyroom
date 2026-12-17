@@ -24,6 +24,7 @@ pub fn routes() -> Router<AppState> {
         .route("/auth/callback", get(callback))
         .route("/logout", post(logout))
         .merge(super::profile::routes())
+        .merge(super::delete::routes())
 }
 
 #[derive(Deserialize)]
@@ -93,8 +94,12 @@ async fn callback(
     Ok(Redirect::to("/book")) // hiányos profillal onnan az adatbekérőre jut
 }
 
-/// A helyi session akkor is törlődik, ha a Keycloak nem érhető el.
 async fn logout(State(state): State<AppState>, session: Session) -> AppResult<Redirect> {
+    end_session(&state, session).await
+}
+
+/// A helyi session akkor is törlődik, ha a Keycloak nem érhető el.
+pub(super) async fn end_session(state: &AppState, session: Session) -> AppResult<Redirect> {
     let id_token = session.get::<String>(ID_TOKEN).await?;
     session.flush().await?;
     let Some(id_token) = id_token else {

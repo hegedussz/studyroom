@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Fiók törlése – StudyRoom{% endblock %}
+
+{% block account %}{% let section = "profile" %}{% include "_account.html" %}{% endblock %}
+
+{% block content %}
+<div class="card narrow">
+<h1>Fiók törlése</h1>
+<p>A neved, az e-mail-címed, a Neptun-kódod és a beállításaid törlődnek. Ez nem vonható vissza.</p>
+{% if active > 0 %}<p class="alert">{{ active }} érvényes foglalásod is megszűnik, a helyek felszabadulnak.</p>{% endif %}
+<p>A korábbi foglalásaid név nélkül megmaradnak a kihasználtsági statisztikához.</p>
+<p>A belépéshez használt azonosítód (név és e-mail-cím) a bejelentkeztető rendszerben megmarad; a törlését az üzemeltetőtől kérheted.</p>
+<form class="actions" method="post">
+  <button class="btn primary">Fiók végleges törlése</button>
+  <a class="btn" href="/profile">Mégse</a>
+</form>
+</div>
+{% endblock %}

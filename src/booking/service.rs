@@ -1,6 +1,6 @@
 //! Foglalás, lemondás (US-13, US-15, US-16).
 
-use sqlx::{PgPool, types::Uuid};
+use sqlx::{PgConnection, PgExecutor, PgPool, types::Uuid};
 use time::OffsetDateTime;
 
 use super::{
@@ -89,14 +89,7 @@ pub async fn reserve(
     sqlx::query!("SELECT id FROM users WHERE id = $1 FOR UPDATE", user_id)
         .fetch_one(&mut *tx)
         .await?;
-    let active = sqlx::query_scalar!(
-        r#"SELECT count(*) AS "n!" FROM reservations
-           WHERE user_id = $1 AND status = 'confirmed' AND upper(period) > $2"#,
-        user_id,
-        now
-    )
-    .fetch_one(&mut *tx)
-    .await?;
+    let active = count_active(&mut *tx, user_id, now).await?;
     let request = SeatRequest {
         open: room.open,
         closed,
@@ -117,6 +110,42 @@ pub async fn reserve(
     notify::reservation_created(&mut tx, id, now).await?;
     tx.commit().await?;
     Ok(id)
+}
+
+/// A felhasználó érvényes, még le nem járt foglalásainak száma.
+pub async fn count_active(
+    db: impl PgExecutor<'_>,
+    user_id: Uuid,
+    now: OffsetDateTime,
+) -> sqlx::Result<i64> {
+    sqlx::query_scalar!(
+        r#"SELECT count(*) AS "n!" FROM reservations
+           WHERE user_id = $1 AND status = 'confirmed' AND upper(period) > $2"#,
+        user_id,
+        now
+    )
+    .fetch_one(db)
+    .await
+}
+
+/// Fióktörlés előtt: az érvényes foglalások megszűnnek, a már elkezdődött is. Ami
+/// lejárt, de a karbantartás még nem zárta le, teljesültnek számít.
+pub async fn release_all(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    now: OffsetDateTime,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE reservations SET
+             status = CASE WHEN upper(period) > $2 THEN 'cancelled' ELSE 'completed' END,
+             cancelled_at = CASE WHEN upper(period) > $2 THEN $2::timestamptz END
+         WHERE user_id = $1 AND status = 'confirmed'",
+        user_id,
+        now
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 #[derive(Debug, PartialEq, Eq)]
