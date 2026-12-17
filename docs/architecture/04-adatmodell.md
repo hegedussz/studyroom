@@ -159,16 +159,20 @@ egy foglalás megfelel-e nekik, az alkalmazás ellenőrzi.
 
 ## Melyik üzleti szabályt mi biztosítja
 
-| Szabály | Alkalmazás | Adatbázis |
-| --- | --- | --- |
-| BR-1 – 30 perces rács | `BookingPolicy::validate` | – |
-| BR-2 – leghosszabb foglalás | `BookingPolicy::validate` | – |
-| BR-3 – előre foglalhatóság | `BookingPolicy::validate` | – |
-| BR-4 – aktív foglalások száma | `booking::reserve`; a felhasználó sorának zárolása miatt párhuzamos kéréssel sem léphető túl | – |
-| BR-5 – nyitvatartás | `Room::is_open`, a `booking::reserve` ellenőrzi | – |
-| BR-6 – kitöltött profil | `require_complete_profile` (útvonal szintjén) | – |
-| BR-7 – egy hely, egy foglalás | előzetes ellenőrzés a barátságos üzenethez | `no_seat_overlap` |
-| BR-8 – egy felhasználó, egy foglalás | a hiba lefordítása üzenetté | `no_user_overlap` |
+| Szabály | Alkalmazás | Adatbázis | Teszt |
+| --- | --- | --- | --- |
+| BR-1 – 30 perces rács | `BookingPolicy::validate` | – | `policy`: `valid_slots`, `each_rule_is_enforced` |
+| BR-2 – leghosszabb foglalás | `BookingPolicy::validate` | – | `policy`: `valid_slots`, `each_rule_is_enforced` |
+| BR-3 – előre foglalhatóság | `BookingPolicy::validate` | – | `policy`: `valid_slots`, `each_rule_is_enforced` |
+| BR-4 – aktív foglalások száma | `rules::check_request`; a felhasználó sorának zárolása miatt párhuzamos kéréssel sem léphető túl | – | `rules`: `active_reservations_are_limited`; `tests/booking.rs`: `active_limit_holds_for_parallel_requests` |
+| BR-5 – nyitvatartás | `Room::is_open`, `rules::check_request` | – | `rooms`: `slot_must_be_within_opening_hours` |
+| BR-6 – kitöltött profil | `require_complete_profile` (útvonal szintjén) | – | `tests/profile.rs`: `google_user_must_complete_the_profile_before_booking` |
+| BR-7 – egy hely, egy foglalás | `rules::check_request` a barátságos üzenethez | `no_seat_overlap` | `tests/booking.rs`: `one_winner_among_parallel_requests_for_a_seat`; `tests/schema.rs`: `seat_cannot_be_double_booked` |
+| BR-8 – egy felhasználó, egy foglalás | a hiba lefordítása üzenetté | `no_user_overlap` | `tests/booking.rs`: `user_cannot_be_in_two_places`; `tests/schema.rs`: `user_cannot_hold_two_seats_at_once` |
+
+A `policy`, a `rules` (`src/booking/`) és a `rooms` (`src/rooms/mod.rs`) tesztjei
+adatbázis nélküli egységtesztek. Ugyanígy tesztelt a lemondhatóság
+(`rules::can_cancel`, US-13) és a helyek elhelyezése (`rooms::layout`, US-31).
 
 Csak az alkalmazás ellenőrzi tehát a BR-1..6 szabályokat, valamint a lezárást
 (US-32) és a kezdés előtti lemondást (US-13).

@@ -3,7 +3,10 @@
 use sqlx::{PgPool, types::Uuid};
 use time::OffsetDateTime;
 
-use super::BookingPolicy;
+use super::{
+    BookingPolicy,
+    rules::{SeatRequest, can_cancel, check_request},
+};
 use crate::{
     notify, rooms,
     slot::{Slot, date_hu, hm, to_local},
@@ -56,9 +59,6 @@ pub async fn reserve(
         .iter()
         .find_map(|r| Some((r, r.seats.iter().find(|s| s.id == seat_id)?)))
         .ok_or(BookingError::SeatNotFound)?;
-    if !room.open {
-        return Err(BookingError::RoomClosed);
-    }
 
     let mut tx = db.begin().await?;
     // Egyszerre érkező lezárás (`closure::close`) ellen; a felhasználó sora előtt
@@ -78,12 +78,6 @@ pub async fn reserve(
     )
     .fetch_one(&mut *tx)
     .await?;
-    if closed {
-        return Err(BookingError::Closed);
-    }
-    if !seat.free {
-        return Err(BookingError::SeatTaken);
-    }
     // A felhasználó sorának zárolása nélkül párhuzamos kérésekkel túlléphető lenne a BR-4.
     sqlx::query!("SELECT id FROM users WHERE id = $1 FOR UPDATE", user_id)
         .fetch_one(&mut *tx)
@@ -96,9 +90,13 @@ pub async fn reserve(
     )
     .fetch_one(&mut *tx)
     .await?;
-    if active >= policy.max_active {
-        return Err(BookingError::TooManyActive(active));
-    }
+    let request = SeatRequest {
+        open: room.open,
+        closed,
+        free: seat.free,
+        active,
+    };
+    check_request(policy, request)?;
     let id = sqlx::query_scalar!(
         "INSERT INTO reservations (user_id, seat_id, period)
          VALUES ($1, $2, tstzrange($3, $4)) RETURNING id",
@@ -131,33 +129,31 @@ pub async fn cancel(
     now: OffsetDateTime,
 ) -> sqlx::Result<Cancel> {
     let mut tx = db.begin().await?;
-    let done = sqlx::query!(
-        "UPDATE reservations SET status = 'cancelled', cancelled_at = $3
-         WHERE id = $1 AND user_id = $2 AND status = 'confirmed' AND lower(period) > $3",
-        id,
-        user_id,
-        now
-    )
-    .execute(&mut *tx)
-    .await?
-    .rows_affected();
-    if done == 1 {
-        notify::reservation_cancelled(&mut tx, id, now).await?;
-        tx.commit().await?;
-        return Ok(Cancel::Done);
-    }
-    let exists = sqlx::query_scalar!(
-        r#"SELECT EXISTS (SELECT 1 FROM reservations WHERE id = $1 AND user_id = $2) AS "e!""#,
+    // A sor zárolva marad, így a döntés és a módosítás között nem változhat.
+    let Some(r) = sqlx::query!(
+        r#"SELECT status, lower(period) AS "start!" FROM reservations
+           WHERE id = $1 AND user_id = $2 FOR UPDATE"#,
         id,
         user_id
     )
-    .fetch_one(&mut *tx)
+    .fetch_optional(&mut *tx)
+    .await?
+    else {
+        return Ok(Cancel::NotFound);
+    };
+    if !can_cancel(&r.status, r.start, now) {
+        return Ok(Cancel::TooLate);
+    }
+    sqlx::query!(
+        "UPDATE reservations SET status = 'cancelled', cancelled_at = $2 WHERE id = $1",
+        id,
+        now
+    )
+    .execute(&mut *tx)
     .await?;
-    Ok(if exists {
-        Cancel::TooLate
-    } else {
-        Cancel::NotFound
-    })
+    notify::reservation_cancelled(&mut tx, id, now).await?;
+    tx.commit().await?;
+    Ok(Cancel::Done)
 }
 
 #[derive(Debug)]
@@ -172,7 +168,7 @@ pub struct Reservation {
 
 impl Reservation {
     pub fn can_cancel(&self, now: &OffsetDateTime) -> bool {
-        self.status == "confirmed" && self.start > *now
+        can_cancel(&self.status, self.start, *now)
     }
 
     pub fn when(&self) -> String {

@@ -6,6 +6,7 @@ mod allocator;
 pub mod closure;
 mod policy;
 mod routes;
+mod rules;
 mod service;
 pub mod stats;
 

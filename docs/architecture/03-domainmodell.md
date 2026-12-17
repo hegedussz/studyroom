@@ -97,6 +97,8 @@ classDiagram
         <<module>>
         +reserve(policy, user, seat, slot, now) Result~Uuid~
         +cancel(user, reservation, now) Cancel
+        +check_request(policy, request) Result
+        +can_cancel(status, start, now) bool
         +suggest(rooms, wanted) Option~Suggestion~
         +close(target, period, reason, confirmed, now) Closed
     }
@@ -157,7 +159,8 @@ classDiagram
 ```
 
 - A foglalás és a lemondás nem a `Reservation` metódusa, hanem a `booking` modul
-  függvénye, mert adatbázis-tranzakcióban több táblát érint. A `suggest` a
+  függvénye, mert adatbázis-tranzakcióban több táblát érint. A szabályok (`check_request`,
+  `can_cancel`) adatbázis nélkül, a `booking::rules` fájlban vannak, a `suggest` a
   `booking::allocator`, a `close` a `booking::closure` fájlban van. Az
   adatbázis-kapcsolat paramétere a diagramon nem szerepel.
 - A `Slot` a felületen választott **helyi** idő (Europe/Budapest), a `Period`
