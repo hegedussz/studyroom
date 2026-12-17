@@ -33,19 +33,21 @@
 </form>
 
 <h2>Érvényes és jövőbeli lezárások</h2>
-<div class="scroll" tabindex="0" role="region" aria-label="Lezárások"><table>
+{% if closures.is_empty() %}
+<p class="hint">Nincs lezárás.</p>
+{% else %}
+<div class="scroll"><table class="cards">
   <thead><tr><th>Mit</th><th>Mikor</th><th>Indok</th><td></td></tr></thead>
   <tbody>
     {% for c in closures %}
     <tr>
-      <td>{{ c.room }}{% if let Some(seat) = c.seat %}, {{ seat }}{% endif %}</td>
-      <td>{{ c.when() }}</td>
-      <td>{{ c.reason }}</td>
+      <td class="title">{{ c.room }}{% if let Some(seat) = c.seat %}, {{ seat }}{% endif %}</td>
+      <td data-label="Mikor">{{ c.when() }}</td>
+      <td data-label="Indok">{{ c.reason }}</td>
       <td><form method="post" action="/admin/closures/{{ c.id }}/delete"><button class="btn">Feloldás</button></form></td>
     </tr>
-    {% else %}
-    <tr><td colspan="4">Nincs lezárás.</td></tr>
     {% endfor %}
   </tbody>
 </table></div>
+{% endif %}
 {% endblock %}

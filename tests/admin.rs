@@ -556,14 +556,17 @@ async fn statistics_by_room_weekday_and_hour(db: PgPool) {
     );
     assert!(page.contains("K-101 Csendes tanulószoba: 1% foglalt"));
     assert!(
-        page.contains("<td>2</td><td>3</td>"),
+        page.contains(r#"Foglalások">2</td><td data-label="Hely-órák">3</td>"#),
         "2 foglalás, 2,5 → 3 óra"
     );
 
     let week = admin
         .get_text("/admin/stats?from=2026-11-02&to=2026-11-08")
         .await;
-    assert!(week.contains("Minden terem:") && week.contains("<td>3</td><td>4</td>"));
+    assert!(
+        week.contains("Minden terem:")
+            && week.contains(r#"Foglalások">3</td><td data-label="Hely-órák">4</td>"#)
+    );
     assert!(
         admin
             .get_text("/admin/stats")

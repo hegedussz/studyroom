@@ -6,7 +6,6 @@ use axum::{body::Body, http::Request};
 use http_body_util::BodyExt;
 use sqlx::PgPool;
 use tower::ServiceExt;
-use tracing::instrument::WithSubscriber;
 
 #[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
 async fn readiness_depends_on_the_database(db: PgPool) {
@@ -35,26 +34,26 @@ impl std::io::Write for Log {
 async fn log_lines_carry_the_request_id(db: PgPool) {
     let log = Log::default();
     let writer = log.clone();
-    let subscriber = tracing_subscriber::fmt()
+    // Globálisan: a helyi feliratkozás párhuzamos teszteknél lemaradhat a sorról.
+    tracing_subscriber::fmt()
         .json()
         .with_writer(move || writer.clone())
-        .finish();
+        .init();
     let app = common::app(db.clone());
     db.close().await; // a /readyz így naplóz
     let request = Request::get("/readyz?code=titok")
         .header("x-request-id", "a-kliens-azonositoja")
         .body(Body::empty())
         .unwrap();
-    let res = app
-        .oneshot(request)
-        .with_subscriber(subscriber)
-        .await
-        .unwrap();
+    let res = app.oneshot(request).await.unwrap();
 
     let id = res.headers()["x-request-id"].to_str().unwrap();
     assert_ne!(id, "a-kliens-azonositoja");
     let log = String::from_utf8(log.0.lock().unwrap().clone()).unwrap();
-    let line = log.lines().find(|l| l.contains("readyz:")).unwrap();
+    let line = log
+        .lines()
+        .find(|l| l.contains("readyz:") && l.contains(id))
+        .unwrap();
     let line: serde_json::Value = serde_json::from_str(line).unwrap();
     assert_eq!(line["span"]["request_id"], id);
     assert_eq!(line["span"]["path"], "/readyz");

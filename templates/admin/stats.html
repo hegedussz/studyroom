@@ -25,7 +25,7 @@
   <thead><tr><td></td>{% for h in hours %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
   <tbody>
     {% for day in weekdays %}{% let d = loop.index0 %}
-    <tr><th scope="row">{{ day }}</th>
+    <tr><th scope="row"><span class="long">{{ day }}</span><abbr class="short" title="{{ day }}">{{ self::WEEKDAYS_SHORT[*d] }}</abbr></th>
       {% for h in hours %}{% match shown.percent(d, h) %}
       {% when Some with (p) %}<td class="l{{ self::level(p) }}" title="{{ day }} {{ h }}:00–{{ h + 1 }}:00 · {{ p }}% foglalt">{{ p }}</td>
       {% when None %}<td class="closed" title="{{ day }} {{ h }}:00–{{ h + 1 }}:00 · zárva">–</td>
@@ -38,16 +38,16 @@
 {% endif %}
 
 <h2>Termenként</h2>
-<div class="scroll"><table>
+<div class="scroll"><table class="cards">
   <thead><tr><th>Terem</th><th>Kihasználtság</th><th>Foglalások</th><th>Lefoglalt hely-órák</th></tr></thead>
   <tbody>
     {% for r in rooms %}
-    <tr><td><a href="{{ self.room_url(r.id.to_string().as_str()) }}">{{ r.name }}</a></td>
-      <td>{{ self::percent_label(r.usage.total_percent()) }}</td><td>{{ r.usage.reservations }}</td><td>{{ r.usage.used_hours() }}</td></tr>
+    <tr><td class="title"><a href="{{ self.room_url(r.id.to_string().as_str()) }}">{{ r.name }}</a></td>
+      <td data-label="Kihasználtság">{{ self::percent_label(r.usage.total_percent()) }}</td><td data-label="Foglalások">{{ r.usage.reservations }}</td><td data-label="Hely-órák">{{ r.usage.used_hours() }}</td></tr>
     {% endfor %}
   </tbody>
-  <tfoot><tr><th><a href="{{ self.room_url("") }}">Összesen</a></th>
-    <td>{{ self::percent_label(total.total_percent()) }}</td><td>{{ total.reservations }}</td><td>{{ total.used_hours() }}</td></tr></tfoot>
+  <tfoot><tr><th class="title"><a href="{{ self.room_url("") }}">Összesen</a></th>
+    <td data-label="Kihasználtság">{{ self::percent_label(total.total_percent()) }}</td><td data-label="Foglalások">{{ total.reservations }}</td><td data-label="Hely-órák">{{ total.used_hours() }}</td></tr></tfoot>
 </table></div>
 <p class="hint">A lemondott foglalások nem számítanak bele. Az arány a jelenlegi nyitvatartással és helyszámmal készül, az ideiglenes lezárásokat nem vonja le; azt nem tudjuk, hogy a foglaló ténylegesen eljött-e.</p>
 {% endblock %}

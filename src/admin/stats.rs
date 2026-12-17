@@ -14,7 +14,7 @@ use crate::{
     AppState,
     auth::User,
     booking::stats::{RoomUsage, Usage, usage},
-    slot::{WEEKDAYS, iso, parse_date, to_local},
+    slot::{WEEKDAYS, WEEKDAYS_SHORT, iso, parse_date, to_local},
     web::{AppResult, render},
 };
 

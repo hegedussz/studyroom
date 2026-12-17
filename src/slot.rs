@@ -13,6 +13,9 @@ pub const WEEKDAYS: [&str; 7] = [
     "vasárnap",
 ];
 
+/// Keskeny képernyőre.
+pub const WEEKDAYS_SHORT: [&str; 7] = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
+
 /// Egy nap helyi idő szerinti sávja.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Slot {

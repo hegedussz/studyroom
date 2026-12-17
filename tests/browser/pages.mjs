@@ -42,6 +42,23 @@ async function check(page, label) {
 
   const width = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (width > 0) failures.push(`${label}: ${width} képponttal szélesebb a képernyőnél`);
+  // Görgetni csak az alaprajzot lehet; a mezők nem lóghatnak ki, és egyforma magasak.
+  failures.push(...await page.evaluate((label) => {
+    const found = [];
+    for (const box of document.querySelectorAll(".scroll")) {
+      if (!box.querySelector(".plan") && box.scrollWidth > box.clientWidth) found.push(`${label}: levágott táblázat`);
+    }
+    for (const form of document.querySelectorAll(".form, .filters")) {
+      const right = form.getBoundingClientRect().right;
+      for (const field of form.querySelectorAll("select, input:not([type=checkbox], [type=hidden])")) {
+        if (!field.checkVisibility()) continue;
+        const box = field.getBoundingClientRect();
+        if (box.right > right) found.push(`${label}: ${field.name} kilóg az űrlapból`);
+        if (Math.abs(box.height - 42) > 1) found.push(`${label}: ${field.name} magassága ${box.height}`);
+      }
+    }
+    return found;
+  }, label));
   await page.evaluate(axe);
   const { violations } = await page.evaluate(() => window.axe.run({
     runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
