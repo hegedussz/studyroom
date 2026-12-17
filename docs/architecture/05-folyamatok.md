@@ -229,27 +229,29 @@ sequenceDiagram
     loop 30 másodpercenként
         loop amíg van esedékes levél
             W->>D: BEGIN, SELECT email_jobs … LIMIT 1 FOR UPDATE SKIP LOCKED<br/>(el nem küldött, send_at <= now, attempts < 6)
+            W->>D: attempts + 1, send_at = now + 2^attempts perc, COMMIT
             W->>D: a foglalás adatai
             alt okafogyott
                 W->>D: DELETE email_jobs
             else küldendő
                 W->>M: build (HTML, szöveg, visszaigazolásnál .ics)
-                W->>S: küldés
+                W->>S: küldés, legfeljebb 60 másodperc
                 alt siker
                     W->>D: sent_at = now
                 else hiba
-                    W->>D: attempts + 1, send_at = now + 2^attempts perc, last_error
+                    W->>D: send_at = now + 2^attempts perc, last_error
                 end
             end
-            W->>D: COMMIT
         end
     end
 ```
 
 - **Okafogyott:** visszaigazolás vagy emlékeztető már nem érvényes foglalásról,
   illetve emlékeztető a kezdés után.
-- Minden levél külön tranzakció, így egy hiba nem érinti a többit, és több
-  példány sem küldi el ugyanazt kétszer. Hat sikertelen kísérlet után a levél a
+- A levél lefoglalása rövid, külön tranzakció; küldés közben nincs zár, így a
+  lemondás és a lezárás nem vár az SMTP-szerverre. Több példány azért nem küldi el
+  ugyanazt, mert a lefoglalt levél csak a küldési időkorlát után lesz újra esedékes.
+- Ha az alkalmazás küldés közben leáll, a levél később újra sorra kerül; ilyenkor
+  ritkán kétszer is megérkezhet.
+- Egy hiba nem érinti a többi levelet. Hat sikertelen kísérlet után a levél a
   táblában marad a hiba okával.
-- A zár a küldés végéig él; ennek mellékhatása:
-  [#81](https://github.com/hegedussz/studyroom/issues/81).
