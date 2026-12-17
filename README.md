@@ -79,7 +79,7 @@ docker run -d --name studyroom-db -p 5432:5432 \
   postgres:16-alpine
 cp .env.example .env
 set -a; . ./.env; set +a
-cargo run            # http://localhost:8080, healthcheck: /healthz
+cargo run            # http://localhost:8080, állapot: /healthz, /readyz
 cargo test           # a #[sqlx::test] tesztek a DATABASE_URL-t használják
 ```
 
@@ -104,7 +104,7 @@ routerbe.
 
 ```bash
 docker compose up --build
-# Alkalmazás:  http://localhost:8080  (healthcheck: /healthz)
+# Alkalmazás:  http://localhost:8080  (állapot: /healthz, /readyz)
 # Mailpit:     http://localhost:8025
 # Keycloak:    http://localhost:8081  (admin / admin)
 ```

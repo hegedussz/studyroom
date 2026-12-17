@@ -114,5 +114,7 @@ prod up -d
 | Mit | Hogyan |
 | --- | --- |
 | Él-e az alkalmazás | `curl https://<domain>/healthz` → `ok` |
+| Az adatbázist is eléri-e | `curl https://<domain>/readyz` → `ok` |
 | Naplók | `prod logs -f app` (vagy `proxy`, `keycloak`, `db`) |
+| Egy kérés naplósorai | a válasz `x-request-id` fejléce alapján: `prod logs app \| grep <azonosító>` |
 | El nem küldött levelek | `prod exec db psql -U studyroom -c "SELECT kind, attempts, last_error FROM email_jobs WHERE sent_at IS NULL AND attempts > 0"` |

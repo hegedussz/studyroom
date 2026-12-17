@@ -27,6 +27,7 @@ services:
     image: ghcr.io/hegedussz/studyroom:${APP_VERSION:-latest}
     environment:
       DATABASE_URL: postgres://studyroom:${POSTGRES_PASSWORD:?}@db:5432/studyroom
+      LOG_FORMAT: json
       BASE_URL: https://${DOMAIN:?}
       OIDC_ISSUER: https://${DOMAIN:?}/kc/realms/studyroom
       OIDC_INTERNAL_URL: http://keycloak:8080/kc/realms/studyroom

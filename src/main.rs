@@ -23,12 +23,7 @@ fn main() -> anyhow::Result<()> {
 
 #[tokio::main]
 async fn serve() -> anyhow::Result<()> {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| EnvFilter::new("studyroom=info,tower_http=info")),
-        )
-        .init();
+    init_logging();
 
     let config = Config::from_env()?;
     let pool = db::connect(&config.database_url).await?;
@@ -57,7 +52,19 @@ async fn serve() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// GET /healthz a helyi porton; 0-s kilépési kód, ha a válasz 200.
+/// `LOG_FORMAT=json` – soronként egy JSON-objektum (NFR-6); különben olvasható szöveg.
+fn init_logging() {
+    let filter = EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| EnvFilter::new("studyroom=info,tower_http=info"));
+    let builder = tracing_subscriber::fmt().with_env_filter(filter);
+    if std::env::var("LOG_FORMAT").is_ok_and(|v| v == "json") {
+        builder.json().with_span_list(false).init();
+    } else {
+        builder.init();
+    }
+}
+
+/// GET /readyz a helyi porton; 0-s kilépési kód, ha a válasz 200.
 fn healthcheck() -> anyhow::Result<()> {
     use std::io::{Read, Write};
     use std::net::{SocketAddr, TcpStream};
@@ -72,13 +79,13 @@ fn healthcheck() -> anyhow::Result<()> {
 
     let mut stream = TcpStream::connect_timeout(&addr, timeout)?;
     stream.set_read_timeout(Some(timeout))?;
-    stream.write_all(b"GET /healthz HTTP/1.0\r\nHost: localhost\r\n\r\n")?;
+    stream.write_all(b"GET /readyz HTTP/1.0\r\nHost: localhost\r\n\r\n")?;
     let mut buf = [0u8; 32];
     let n = stream.read(&mut buf)?;
     let status_line = String::from_utf8_lossy(&buf[..n]);
     anyhow::ensure!(
         status_line.starts_with("HTTP/1.0 200") || status_line.starts_with("HTTP/1.1 200"),
-        "healthz nem 200: {}",
+        "readyz nem 200: {}",
         status_line.lines().next().unwrap_or_default()
     );
     Ok(())

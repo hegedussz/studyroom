@@ -150,7 +150,7 @@
 
         - name: Az oldal elérhető kívülről, HTTPS-en
           ansible.builtin.uri:
-            url: "https://{{ domain }}/healthz"
+            url: "https://{{ domain }}/readyz"
             return_content: true
             validate_certs: "{{ not staging and validate_certs | default(true) | bool }}"
           delegate_to: localhost
