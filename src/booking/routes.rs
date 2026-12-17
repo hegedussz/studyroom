@@ -1,6 +1,8 @@
+use std::{sync::Arc, time::Instant};
+
 use askama::Template;
 use axum::{
-    Form, Router,
+    Extension, Form, Router,
     extract::{Path, Query, State},
     http::{StatusCode, header},
     middleware::from_fn_with_state,
@@ -13,7 +15,7 @@ use time::{Duration, OffsetDateTime};
 
 use super::{
     BookingError, BookingPolicy, Cancel, Reservation, allocator, cancel as cancel_reservation,
-    find, list_own, reserve,
+    find, limit::RateLimiter, list_own, reserve,
 };
 use crate::{
     AppState,
@@ -24,14 +26,19 @@ use crate::{
     web::{AppError, AppResult, render},
 };
 
+/// Ennyi foglalást kezdeményezhet egy felhasználó percenként.
+const BOOKINGS_PER_MINUTE: usize = 10;
+
 /// Minden foglalási útvonal csak kitöltött profillal érhető el (BR-6).
 pub fn routes(state: &AppState) -> Router<AppState> {
+    let limiter = RateLimiter::new(BOOKINGS_PER_MINUTE, std::time::Duration::from_secs(60));
     Router::new()
         .route("/book", get(book))
         .route("/reservations", get(my_reservations).post(create))
         .route("/reservations/{id}", get(show))
         .route("/reservations/{id}/cancel", post(cancel))
         .route("/reservations/{id}/foglalas.ics", get(ics))
+        .layer(Extension(Arc::new(limiter)))
         .route_layer(from_fn_with_state(state.clone(), require_complete_profile))
 }
 
@@ -257,9 +264,13 @@ async fn book(
 
 async fn create(
     State(state): State<AppState>,
+    Extension(limiter): Extension<Arc<RateLimiter>>,
     user: User,
     Form(mut q): Form<BookQuery>,
 ) -> AppResult<Response> {
+    limiter
+        .check(user.id, Instant::now())
+        .map_err(AppError::TooManyRequests)?;
     let (Some(slot), Ok(seat)) = (
         Slot::parse(&q.date, &q.start, &q.minutes),
         q.seat.parse::<Uuid>(),

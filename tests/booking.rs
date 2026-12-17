@@ -445,3 +445,39 @@ async fn booking_waits_for_a_concurrent_room_change(db: PgPool) {
         assert!(err.contains(expected), "{label}: {err}");
     }
 }
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn booking_requests_are_limited_per_user(db: PgPool) {
+    let idp = common::FakeIdp::start().await;
+    let app = studyroom::app(common::state(db.clone(), &idp.issuer));
+    let mut browsers = Vec::new();
+    for (sub, neptun) in [("anna", "ABC123"), ("bela", "XYZ789")] {
+        let mut browser = common::Browser::new(app.clone());
+        let claims = serde_json::json!({
+            "sub": sub, "idp": "eduid", "email": format!("{sub}@example.hu"),
+            "display_name": "Teszt Elek", "neptun": neptun,
+        });
+        common::login(&mut browser, &idp, claims).await;
+        browsers.push(browser);
+    }
+    let [anna, bela] = &mut browsers[..] else {
+        unreachable!()
+    };
+
+    for _ in 0..10 {
+        assert_eq!(anna.post("/reservations", &[]).await.status(), 400);
+    }
+    let res = anna.post("/reservations", &[]).await;
+    assert_eq!(res.status(), 429);
+    let wait: u64 = res.headers()["retry-after"]
+        .to_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!((1..=60).contains(&wait));
+    assert!(common::text(res).await.contains("Túl sok foglalási kérést"));
+
+    // A böngészést és a többi felhasználót nem érinti.
+    assert_eq!(anna.get("/reservations").await.status(), 200);
+    assert_eq!(bela.post("/reservations", &[]).await.status(), 400);
+}
