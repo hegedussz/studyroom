@@ -249,3 +249,17 @@ async fn same_email_on_another_account_is_a_conflict(db: PgPool) {
         .unwrap_err();
     assert!(matches!(err, LoginError::EmailTaken));
 }
+
+/// Ugyanaz a hallgató új Keycloak-azonosítóval és e-mail-címmel.
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn verified_neptun_code_on_another_account_is_a_conflict(db: PgPool) {
+    let first = identity("e1", Provider::Eduid, "a@example.hu", Some("ABC123"));
+    sign_in(&db, &first).await.unwrap();
+
+    let idp = FakeIdp::start().await;
+    let mut browser = Browser::new(studyroom::app(common::state(db.clone(), &idp.issuer)));
+    let res = login(&mut browser, &idp, anna()).await;
+    assert_eq!(res.status(), 409);
+    assert!(text(res).await.contains("már tartozik egy másik fiók"));
+    assert!(browser.get_text("/").await.contains("Belépés eduID-val"));
+}

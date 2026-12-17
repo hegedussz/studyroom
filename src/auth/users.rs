@@ -90,6 +90,8 @@ impl User {
 pub enum LoginError {
     #[error("ezzel az e-mail-címmel már létezik másik fiók")]
     EmailTaken,
+    #[error("ez a Neptun-kód már egy másik, hitelesített fiókhoz tartozik")]
+    NeptunTaken,
     #[error(transparent)]
     Database(sqlx::Error),
 }
@@ -98,6 +100,7 @@ impl From<sqlx::Error> for LoginError {
     fn from(err: sqlx::Error) -> Self {
         match err.as_database_error().and_then(|e| e.constraint()) {
             Some("users_email_key") => Self::EmailTaken,
+            Some("users_neptun_code_key") => Self::NeptunTaken,
             _ => Self::Database(err),
         }
     }

@@ -80,6 +80,9 @@ async fn callback(
             "Ezzel az e-mail-címmel már van fiók. Lépj be azzal a móddal, amelyet korábban használtál!"
                 .into(),
         ),
+        LoginError::NeptunTaken => AppError::Conflict(
+            "A Neptun-kódodhoz már tartozik egy másik fiók. Kérd az üzemeltető segítségét!".into(),
+        ),
         LoginError::Database(err) => err.into(),
     })?;
 

@@ -36,9 +36,9 @@ sequenceDiagram
             A->>D: a kód elvétele attól, aki csak önbevallással adta meg
         end
         A->>D: UPDATE users WHERE external_subject, ha nincs ilyen: INSERT
-        alt az e-mail-cím már más fióké
+        alt az e-mail-cím vagy a hitelesített Neptun-kód már más fióké
             A->>D: ROLLBACK
-            A-->>U: 409, „Ezzel az e-mail-címmel már van fiók”
+            A-->>U: 409, az ütközés oka
         else siker
             A->>D: COMMIT
             A->>D: új munkamenet-azonosító, user_id mentése
