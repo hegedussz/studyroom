@@ -1,9 +1,14 @@
 //! E-mail értesítések (US-17, US-20..22, NFR-7) és karbantartás (NFR-4).
 
-use lettre::transport::stub::AsyncStubTransport;
+use std::{
+    pin::Pin,
+    sync::atomic::{AtomicUsize, Ordering},
+};
+
+use lettre::{AsyncTransport, address::Envelope, transport::stub::AsyncStubTransport};
 use sqlx::{PgPool, types::Uuid};
 use studyroom::{
-    booking::{BookingPolicy, cancel, reserve},
+    booking::{BookingPolicy, Cancel, cancel, reserve},
     maintenance::tidy,
     notify::{Mailer, process_due, reminder_setting_changed},
     rooms::seed_demo,
@@ -89,6 +94,68 @@ async fn cancellation_replaces_pending_mails(db: PgPool) {
     let kinds: Vec<_> = pending(&db).await.into_iter().map(|(k, _)| k).collect();
     assert_eq!(kinds, ["cancellation"]);
     assert_eq!(process_due(&db, &m, start).await.unwrap(), 1);
+}
+
+/// Az első levél küldése közben a felhasználó lemondja a foglalást, és egy
+/// másik példány is feldolgozza a sort.
+struct SlowTransport {
+    db: PgPool,
+    user: Uuid,
+    reservation: Uuid,
+    now: OffsetDateTime,
+    calls: AtomicUsize,
+}
+
+impl AsyncTransport for SlowTransport {
+    type Ok = ();
+    type Error = std::io::Error;
+
+    fn send_raw<'a, 'b, 'c, 'r>(
+        &'a self,
+        _: &'b Envelope,
+        _: &'c [u8],
+    ) -> Pin<Box<dyn Future<Output = Result<(), std::io::Error>> + Send + 'r>>
+    where
+        'a: 'r,
+        'b: 'r,
+        'c: 'r,
+        Self: 'r,
+    {
+        Box::pin(async {
+            if self.calls.fetch_add(1, Ordering::SeqCst) == 0 {
+                let other = mailer(AsyncStubTransport::new_ok());
+                let sent = process_due(&self.db, &other, self.now).await.unwrap();
+                assert_eq!(sent, 0, "a másik példány nem küldi el újra");
+
+                let cancelling = cancel(&self.db, self.user, self.reservation, self.now);
+                let done = tokio::time::timeout(std::time::Duration::from_secs(5), cancelling)
+                    .await
+                    .expect("a lemondás nem várhat a levélküldésre");
+                assert_eq!(done.unwrap(), Cancel::Done);
+            }
+            Ok(())
+        })
+    }
+}
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn sending_does_not_block_cancellation(db: PgPool) {
+    let now = OffsetDateTime::now_utc();
+    let (user, reservation, _) = booked(&db, now).await;
+    let m = Mailer {
+        transport: SlowTransport {
+            db: db.clone(),
+            user,
+            reservation,
+            now,
+            calls: AtomicUsize::new(0),
+        },
+        from: "StudyRoom <noreply@example.hu>".parse().unwrap(),
+        base_url: "https://studyroom.example".parse().unwrap(),
+    };
+    // A visszaigazolás, majd a közben sorba állított lemondási értesítés.
+    assert_eq!(process_due(&db, &m, now).await.unwrap(), 2);
+    assert!(pending(&db).await.is_empty());
 }
 
 #[sqlx::test(migrator = "studyroom::db::MIGRATOR")]

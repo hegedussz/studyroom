@@ -1,8 +1,10 @@
 //! Outbox-feldolgozó háttérfolyamat.
 
+use std::time::{Duration, Instant};
+
 use anyhow::Context;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor, message::Mailbox};
-use sqlx::PgPool;
+use sqlx::{PgPool, types::Uuid};
 use time::OffsetDateTime;
 use url::Url;
 
@@ -11,6 +13,9 @@ use super::{
     message::{Kind, build},
 };
 use crate::config::SmtpConfig;
+
+/// Egy levél küldésének felső határa; rövidebb a legrövidebb `backoff`-nál (2 perc).
+const SEND_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// A levelek feladója, hivatkozásaik alapja és a küldés módja.
 pub struct Mailer<T> {
@@ -24,7 +29,7 @@ impl Mailer<AsyncSmtpTransport<Tokio1Executor>> {
         Ok(Self {
             transport: AsyncSmtpTransport::<Tokio1Executor>::from_url(&config.url)
                 .context("az SMTP_URL érvénytelen (pl. smtp://localhost:1025)")?
-                .timeout(Some(std::time::Duration::from_secs(20)))
+                .timeout(Some(Duration::from_secs(20)))
                 .build(),
             from: config
                 .from
@@ -41,7 +46,7 @@ where
     T: AsyncTransport + Sync,
     T::Error: std::error::Error + Send + Sync + 'static,
 {
-    let mut tick = tokio::time::interval(std::time::Duration::from_secs(30));
+    let mut tick = tokio::time::interval(Duration::from_secs(30));
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         tick.tick().await;
@@ -53,8 +58,9 @@ where
 
 /// Feldolgozza a `now` időpontig esedékes feladatokat; visszaadja az elküldöttek számát.
 ///
-/// Minden feladat külön tranzakció: a sorzár a küldés végéig él, így több
-/// példány sem küldi el kétszer, és egy hiba nem érinti a többi levelet.
+/// Küldés közben nincs nyitott tranzakció, így a lassú SMTP-szerver nem tartja
+/// fel a lemondást és a lezárást. A dupla küldéstől az véd, hogy a [`claim`] a
+/// feladatot a küldési időkorlátnál későbbre ütemezi.
 pub async fn process_due<T>(
     db: &PgPool,
     mailer: &Mailer<T>,
@@ -64,37 +70,24 @@ where
     T: AsyncTransport + Sync,
     T::Error: std::error::Error + Send + Sync + 'static,
 {
+    let started = Instant::now();
     let mut sent = 0;
-    loop {
-        let mut tx = db.begin().await?;
-        let Some(job) = sqlx::query!(
-            r#"SELECT id, kind, attempts, note, reservation_id AS "reservation_id!"
-               FROM email_jobs
-               WHERE sent_at IS NULL AND send_at <= $1 AND attempts < $2
-                 AND reservation_id IS NOT NULL
-               ORDER BY send_at
-               LIMIT 1
-               FOR UPDATE SKIP LOCKED"#,
-            now,
-            MAX_ATTEMPTS
-        )
-        .fetch_optional(&mut *tx)
-        .await?
-        else {
-            return Ok(sent);
-        };
-
-        let details = Details::find(&mut *tx, job.reservation_id).await?;
+    while let Some(job) = claim(db, now, now + started.elapsed()).await? {
+        let details = Details::find(db, job.reservation_id).await?;
         let kind = Kind::parse(&job.kind).context("ismeretlen levéltípus")?;
         let Some(details) = details.filter(|d| kind.is_relevant(d, now)) else {
             sqlx::query!("DELETE FROM email_jobs WHERE id = $1", job.id)
-                .execute(&mut *tx)
+                .execute(db)
                 .await?;
-            tx.commit().await?;
             continue;
         };
 
-        match deliver(mailer, kind, &details, job.note.as_deref(), now).await {
+        let delivery = deliver(mailer, kind, &details, job.note.as_deref(), now);
+        let result = tokio::time::timeout(SEND_TIMEOUT, delivery)
+            .await
+            .unwrap_or_else(|_| Err(anyhow::anyhow!("a küldés túllépte az időkorlátot")));
+        // Ha közben lemondták a foglalást, a sor már nincs meg; ez nem hiba.
+        match result {
             Ok(()) => {
                 sent += 1;
                 sqlx::query!(
@@ -102,26 +95,72 @@ where
                     job.id,
                     now
                 )
-                .execute(&mut *tx)
+                .execute(db)
                 .await?;
             }
             Err(err) => {
-                let attempts = job.attempts + 1;
+                let attempts = job.attempts;
                 tracing::warn!(job_id = %job.id, attempts, error = ?err, "e-mail-küldés sikertelen");
                 sqlx::query!(
-                    "UPDATE email_jobs SET attempts = $2, send_at = $3, last_error = $4
-                     WHERE id = $1",
+                    "UPDATE email_jobs SET send_at = $2, last_error = $3 WHERE id = $1",
                     job.id,
-                    attempts,
                     now + backoff(attempts),
                     format!("{err:#}")
                 )
-                .execute(&mut *tx)
+                .execute(db)
                 .await?;
             }
         }
-        tx.commit().await?;
     }
+    Ok(sent)
+}
+
+struct Job {
+    id: Uuid,
+    kind: String,
+    note: Option<String>,
+    reservation_id: Uuid,
+    /// A mostani kísérlettel együtt.
+    attempts: i32,
+}
+
+/// Lefoglalja a következő esedékes feladatot: a kísérletet előre elkönyveli, és
+/// a következőt a `clock` utánra ütemezi. Ha a folyamat küldés közben leáll, a
+/// feladat akkor lesz újra esedékes.
+async fn claim(
+    db: &PgPool,
+    now: OffsetDateTime,
+    clock: OffsetDateTime,
+) -> sqlx::Result<Option<Job>> {
+    let mut tx = db.begin().await?;
+    let Some(mut job) = sqlx::query_as!(
+        Job,
+        r#"SELECT id, kind, attempts, note, reservation_id AS "reservation_id!"
+           FROM email_jobs
+           WHERE sent_at IS NULL AND send_at <= $1 AND attempts < $2
+             AND reservation_id IS NOT NULL
+           ORDER BY send_at
+           LIMIT 1
+           FOR UPDATE SKIP LOCKED"#,
+        now,
+        MAX_ATTEMPTS
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    else {
+        return Ok(None);
+    };
+    job.attempts += 1;
+    sqlx::query!(
+        "UPDATE email_jobs SET attempts = $2, send_at = $3 WHERE id = $1",
+        job.id,
+        job.attempts,
+        clock + backoff(job.attempts)
+    )
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Some(job))
 }
 
 async fn deliver<T>(
