@@ -21,29 +21,7 @@ használható.
 | **SMTP szerver** | külső rendszer: e-mailek kézbesítése |
 | **Ütemező** | belső szereplő: emlékeztetőket küld, lejárt foglalásokat lezár |
 
-```mermaid
-flowchart LR
-    H([Hallgató])
-    A([Adminisztrátor])
-    S([Ütemező])
-    subgraph StudyRoom
-        UC1(Bejelentkezés eduID / Google)
-        UC2(Profil kiegészítése)
-        UC3(Szabad helyek böngészése)
-        UC4(Grafikus foglalás)
-        UC5(Automatikus foglalás)
-        UC6(Foglalás lemondása)
-        UC7(Saját foglalások listája)
-        UC8(Termek és helyek kezelése)
-        UC9(Szabályok / nyitvatartás kezelése)
-        UC10(Kihasználtsági statisztika)
-        UC11(Emlékeztető küldése)
-    end
-    H --> UC1 & UC3 & UC4 & UC5 & UC6 & UC7
-    UC1 -. include, ha nem eduID .-> UC2
-    A --> UC1 & UC8 & UC9 & UC10
-    S --> UC11
-```
+A szereplők és a funkciók kapcsolata: [Use Case diagram](architecture/01-use-case.md).
 
 ## 1.3 Felhasználói történetek
 
