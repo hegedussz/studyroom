@@ -12,6 +12,34 @@ const [name, ...value] = COOKIE.split("=");
 const failures = [];
 
 async function check(page, label) {
+  const footer = page.locator("footer");
+  assert.equal(await footer.count(), 1, `${label}: pontosan egy lábléc szükséges`);
+  assert.ok(await footer.isVisible(), `${label}: a lábléc nem látható`);
+  assert.equal(
+    (await footer.innerText()).trim(),
+    "Ez a projekt „A rendszerfejlesztés technológiája és módszertana” tantárgy céljából készült.",
+    `${label}: hibás láblécszöveg`,
+  );
+
+  const layout = await page.evaluate(() => {
+    const main = document.querySelector("main").getBoundingClientRect();
+    const footer = document.querySelector("footer").getBoundingClientRect();
+    return {
+      mainBottom: main.bottom,
+      footerTop: footer.top,
+      footerBottom: footer.bottom,
+      viewportHeight: innerHeight,
+    };
+  });
+  assert.ok(
+    layout.footerTop >= layout.mainBottom - 1,
+    `${label}: a lábléc átfedi a tartalmat`,
+  );
+  assert.ok(
+    layout.footerBottom >= layout.viewportHeight - 1,
+    `${label}: a lábléc nem ér le az ablak aljáig`,
+  );
+
   const width = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (width > 0) failures.push(`${label}: ${width} képponttal szélesebb a képernyőnél`);
   await page.evaluate(axe);
@@ -40,6 +68,7 @@ for (const colorScheme of ["light", "dark"]) {
     await check(page, `kivalasztva-${colorScheme}-${width}`);
     await visit("automatikus", "/book?auto=1");
     await visit("visszaigazolas", `/reservations/${RESERVATION}`);
+    await visit("sajat-foglalasok", "/reservations");
     await visit("profil", "/profile");
     await visit("hiba", "/reservations/00000000-0000-0000-0000-000000000000");
     await visit("termek", "/admin/rooms");
