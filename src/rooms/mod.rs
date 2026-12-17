@@ -6,7 +6,7 @@ pub mod edit;
 mod layout;
 pub mod plan;
 
-use sqlx::{PgPool, types::Uuid};
+use sqlx::{PgConnection, PgPool, types::Uuid};
 use time::Time;
 
 use crate::slot::{Slot, hm};
@@ -109,6 +109,14 @@ impl RoomAvailability {
 
 /// Minden aktív terem és hely foglaltsága a sávban. Érvénytelen sávban semmi sem szabad.
 pub async fn availability(db: &PgPool, slot: &Slot) -> sqlx::Result<Vec<RoomAvailability>> {
+    availability_in(&mut *db.acquire().await?, slot).await
+}
+
+/// Ugyanaz egy megkezdett tranzakcióban.
+pub async fn availability_in(
+    db: &mut PgConnection,
+    slot: &Slot,
+) -> sqlx::Result<Vec<RoomAvailability>> {
     let rooms = sqlx::query_as!(
         Room,
         r#"SELECT r.id, r.name, r.building, r.floor, r.floor_plan_svg, r.wifi,
@@ -119,7 +127,7 @@ pub async fn availability(db: &PgPool, slot: &Slot) -> sqlx::Result<Vec<RoomAvai
            ORDER BY r.building, r.name"#,
         i16::from(slot.date.weekday().number_from_monday())
     )
-    .fetch_all(db)
+    .fetch_all(&mut *db)
     .await?;
 
     let period = slot.period();
@@ -140,7 +148,7 @@ pub async fn availability(db: &PgPool, slot: &Slot) -> sqlx::Result<Vec<RoomAvai
         period.map(|p| p.start),
         period.map(|p| p.end)
     )
-    .fetch_all(db)
+    .fetch_all(&mut *db)
     .await?;
 
     Ok(rooms
