@@ -391,3 +391,57 @@ async fn own_reservations_require_login(db: PgPool) {
 
     assert_eq!(location(&res), "/");
 }
+
+/// A terem szerkesztésével egy időben érkező foglalás már az új állapotot látja.
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn booking_waits_for_a_concurrent_room_change(db: PgPool) {
+    seed_demo(&db).await.unwrap();
+    let anna = user(&db, "anna").await;
+    let s = slot(1, "10:00", "60");
+    for (label, change, expected) in [
+        (
+            "A1",
+            "DELETE FROM opening_hours WHERE room_id = $1",
+            "nincs nyitva",
+        ),
+        (
+            "L1",
+            "DELETE FROM seats WHERE room_id = $1",
+            "nem található",
+        ),
+        (
+            "S1-1",
+            "UPDATE rooms SET active = false WHERE id = $1",
+            "nem található",
+        ),
+    ] {
+        let a1 = seat(&db, label).await;
+        let mut tx = db.begin().await.unwrap();
+        let room: Uuid = sqlx::query_scalar(
+            "SELECT id FROM rooms WHERE id = (SELECT room_id FROM seats WHERE id = $1) FOR UPDATE",
+        )
+        .bind(a1)
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+        sqlx::query(change)
+            .bind(room)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+
+        let booking = tokio::spawn({
+            let db = db.clone();
+            async move { book(&db, anna, a1, &s).await }
+        });
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        assert!(
+            !booking.is_finished(),
+            "{label}: várnia kell a szerkesztésre"
+        );
+        tx.commit().await.unwrap();
+
+        let err = booking.await.unwrap().unwrap_err().to_string();
+        assert!(err.contains(expected), "{label}: {err}");
+    }
+}

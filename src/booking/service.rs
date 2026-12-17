@@ -54,18 +54,25 @@ pub async fn reserve(
 ) -> Result<Uuid, BookingError> {
     let period = policy.validate(slot, now).map_err(BookingError::Policy)?;
 
-    let rooms = rooms::availability(db, slot).await?;
+    let mut tx = db.begin().await?;
+    // Egyszerre érkező lezárás (`closure::close`) és teremszerkesztés ellen: a döntés
+    // adatait a zárolás után olvassuk. A felhasználó sora előtt kell zárolni, különben
+    // a lezárással holtpontba kerülhetne.
+    sqlx::query!(
+        "SELECT r.id FROM rooms r JOIN seats s ON s.room_id = r.id
+         WHERE s.id = $1 FOR SHARE OF r",
+        seat_id
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(BookingError::SeatNotFound)?;
+
+    let rooms = rooms::availability_in(&mut tx, slot).await?;
     let (room, seat) = rooms
         .iter()
         .find_map(|r| Some((r, r.seats.iter().find(|s| s.id == seat_id)?)))
         .ok_or(BookingError::SeatNotFound)?;
 
-    let mut tx = db.begin().await?;
-    // Egyszerre érkező lezárás (`closure::close`) ellen; a felhasználó sora előtt
-    // kell zárolni, különben a két művelet holtpontba kerülhetne.
-    sqlx::query!("SELECT id FROM rooms WHERE id = $1 FOR SHARE", room.room.id)
-        .fetch_one(&mut *tx)
-        .await?;
     let closed = sqlx::query_scalar!(
         r#"SELECT EXISTS (
                SELECT 1 FROM closures
