@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE reservations SET\n             status = CASE WHEN upper(period) > $2 THEN 'cancelled' ELSE 'completed' END,\n             cancelled_at = CASE WHEN upper(period) > $2 THEN $2::timestamptz END\n         WHERE user_id = $1 AND status = 'confirmed'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2d865cd194bf1f63066f418de01cc52d0c77eafa8784a5761b5de8d5360b8c22"
+}

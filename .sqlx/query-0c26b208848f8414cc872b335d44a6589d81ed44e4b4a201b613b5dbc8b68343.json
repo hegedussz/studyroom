@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM sessions WHERE position(convert_to($1, 'UTF8') IN data) > 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0c26b208848f8414cc872b335d44a6589d81ed44e4b4a201b613b5dbc8b68343"
+}

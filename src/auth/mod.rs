@@ -2,6 +2,7 @@
 //!
 //! US-01..04 – lásd ADR-0006, ADR-0007.
 
+mod delete;
 mod oidc;
 mod profile;
 mod routes;

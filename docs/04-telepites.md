@@ -90,6 +90,24 @@ prod exec db psql -U studyroom -c \
   "UPDATE users SET role = 'admin' WHERE lower(email) = lower('valaki@example.hu')"
 ```
 
+**Fióktörlés (NFR-4):** a felhasználó a profiljában törölheti a fiókját. Ez az
+alkalmazás adatait törli; a Keycloakban a neve, az e-mail-címe és a külső fiók
+kapcsolata megmarad, mert az alkalmazásnak szándékosan nincs joga a
+Keycloak-felhasználók kezeléséhez. Ha kéri, a „fiók törölve” naplósor `subject`
+értékével törölhető:
+
+```bash
+prod exec -T keycloak bash -s << 'SH'
+kcadm() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/kcadm.config; }
+KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD kcadm config credentials --realm master \
+  --server "http://localhost:8080$KC_HTTP_RELATIVE_PATH" --user "$KC_BOOTSTRAP_ADMIN_USERNAME"
+kcadm delete users/<subject> -r studyroom
+rm /tmp/kcadm.config
+SH
+```
+
+A mentésekből a törölt adatok 14 nap alatt kopnak ki.
+
 **Mentés:** naponta 02:30-kor és minden kitétel előtt a `backups/` mappába, 14
 napig. Kézzel: `./deploy/backup.sh`. A mentés személyes adatokat és jelszavakat
 tartalmaz, és a szerverrel együtt elveszhet: rendszeresen másold máshova,

@@ -5,6 +5,7 @@ stateDiagram-v2
     [*] --> confirmed : reserve() sikeres
     confirmed --> cancelled : cancel(), a kezdés előtt (felhasználó)
     confirmed --> cancelled : close(), a foglalás vége előtt (adminisztrátor)
+    confirmed --> cancelled : fióktörlés, a foglalás vége előtt
     confirmed --> completed : maintenance, a foglalás vége után (óránként)
     cancelled --> [*]
     completed --> [*]

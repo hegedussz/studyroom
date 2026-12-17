@@ -14,9 +14,10 @@ flowchart LR
         UC5(Helyi belépés e-mail-címmel<br/>US-05, tervezett)
         UC3(Profil és emlékeztető beállítása<br/>US-21)
         UC4(Kijelentkezés<br/>US-04)
+        UC6(Saját fiók törlése<br/>NFR-4)
         UC2(Hiányzó adatok megadása<br/>US-03)
     end
-    H --> UC1 & UC3 & UC4
+    H --> UC1 & UC3 & UC4 & UC6
     H -.-> UC5
     UC1 --- E
     UC1 & UC5 -. "kiterjeszti, ha hiányos a profil" .- UC2

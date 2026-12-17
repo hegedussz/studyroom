@@ -19,7 +19,8 @@
 | GET | `/auth/callback` | OIDC visszahívás | nyilvános |
 | POST | `/logout` | Kilépés | belépett |
 | GET/POST | `/profile/complete` | Adatbekérő | belépett |
-| GET/POST | `/profile` | Profil, emlékeztető beállítása; fióktörlés tervezett ([#78](https://github.com/hegedussz/studyroom/issues/78)) | belépett |
+| GET/POST | `/profile` | Profil, emlékeztető beállítása | belépett |
+| GET/POST | `/profile/delete` | Saját fiók törlése, megerősítéssel | belépett |
 | GET | `/book` | Foglalás: szűrő, teremlista, alaprajz, automatikus javaslat (`auto=go`) | teljes profil |
 | POST | `/reservations` | Foglalás létrehozása | teljes profil |
 | GET | `/reservations` | Saját foglalások | teljes profil |

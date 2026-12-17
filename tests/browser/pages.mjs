@@ -70,6 +70,7 @@ for (const colorScheme of ["light", "dark"]) {
     await visit("visszaigazolas", `/reservations/${RESERVATION}`);
     await visit("sajat-foglalasok", "/reservations");
     await visit("profil", "/profile");
+    await visit("fiok-torlese", "/profile/delete");
     await visit("hiba", "/reservations/00000000-0000-0000-0000-000000000000");
     await visit("termek", "/admin/rooms");
     await visit("terem", "/admin/rooms/new");

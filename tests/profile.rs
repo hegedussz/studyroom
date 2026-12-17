@@ -144,3 +144,82 @@ async fn verified_code_wins_over_self_declared_eduid_user(db: PgPool) {
     assert_eq!(owner.get("/book").await.status(), 200);
     assert_eq!(location(&squatter.get("/book").await), "/profile/complete");
 }
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn account_can_be_deleted(db: PgPool) {
+    studyroom::rooms::seed_demo(&db).await.unwrap();
+    // Ugyanaz a felhasználó két eszközön, és valaki más.
+    let mut phone = common::browser(&db, "anna", "ABC123").await;
+    let mut browser = common::browser(&db, "anna", "ABC123").await;
+    let mut other = common::browser(&db, "bela", "XYZ789").await;
+    // Múltbeli (le nem zárt), folyamatban lévő, jövőbeli és korábban lemondott foglalás.
+    sqlx::query(
+        "INSERT INTO reservations (user_id, seat_id, period, status, cancelled_at)
+         SELECT u.id, s.id, tstzrange(now() + f, now() + f + interval '1 hour'), st,
+                CASE WHEN st = 'cancelled' THEN now() - interval '9 days' END
+         FROM users u, seats s, (VALUES
+             (interval '-5 hours', 'confirmed'), (interval '-10 minutes', 'confirmed'),
+             (interval '1 day', 'confirmed'), (interval '-8 days', 'cancelled')) AS v (f, st)
+         WHERE u.email = 'anna@example.hu' AND s.label = 'A1'",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+
+    assert!(
+        browser
+            .get_text("/profile")
+            .await
+            .contains("/profile/delete")
+    );
+    let page = browser.get_text("/profile/delete").await;
+    assert!(page.contains("2 érvényes foglalásod"));
+
+    let res = browser.post("/profile/delete", &[]).await;
+    assert_eq!(res.status(), 303);
+    assert!(
+        location(&res).contains("/logout?"),
+        "a Keycloak-session is lezárul"
+    );
+
+    let left: Vec<(String, bool, bool)> = sqlx::query_as(
+        "SELECT status, user_id IS NULL, cancelled_at IS NOT NULL
+         FROM reservations ORDER BY lower(period)",
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    let expected = [
+        ("cancelled", true),
+        ("completed", false),
+        ("cancelled", true),
+        ("cancelled", true),
+    ]
+    .map(|(status, cancelled)| (status.to_owned(), true, cancelled));
+    assert_eq!(left, expected);
+
+    let users: Vec<String> = sqlx::query_scalar("SELECT email FROM users")
+        .fetch_all(&db)
+        .await
+        .unwrap();
+    assert_eq!(users, ["bela@example.hu"]);
+    let sessions: i64 = sqlx::query_scalar("SELECT count(*) FROM sessions")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(sessions, 1, "csak Béla munkamenete marad");
+    assert_eq!(location(&phone.get("/book").await), "/");
+    assert_eq!(other.get("/book").await.status(), 200);
+}
+
+#[sqlx::test(migrator = "studyroom::db::MIGRATOR")]
+async fn account_without_reservations_can_be_deleted_and_recreated(db: PgPool) {
+    // Hiányos profillal is.
+    let mut browser = logged_in(&db, google()).await;
+    let page = browser.get_text("/profile/delete").await;
+    assert!(!page.contains("érvényes foglalásod"));
+    assert_eq!(browser.post("/profile/delete", &[]).await.status(), 303);
+
+    let mut again = logged_in(&db, google()).await;
+    assert_eq!(location(&again.get("/book").await), "/profile/complete");
+}
