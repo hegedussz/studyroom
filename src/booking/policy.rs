@@ -67,7 +67,8 @@ impl BookingPolicy {
         Ok(())
     }
 
-    /// A sáv önmagában foglalható-e; a hiba szövege a felhasználónak szól.
+    /// A sáv önmagában foglalható-e: rács (BR-1), hossz (BR-2), előre foglalhatóság
+    /// (BR-3), és a kezdés még nem múlt el. A hiba szövege a felhasználónak szól.
     pub fn validate(&self, slot: &Slot, now: OffsetDateTime) -> Result<Period, String> {
         let start_minute = i64::from(slot.start.hour()) * 60 + i64::from(slot.start.minute());
         if start_minute % self.grid_minutes != 0 || slot.minutes % self.grid_minutes != 0 {
@@ -152,6 +153,34 @@ mod tests {
             let err = check(date, start, minutes).unwrap_err();
             assert!(err.contains(message), "{date} {start} {minutes}: {err}");
         }
+    }
+
+    #[test]
+    fn slot_must_start_in_the_future() {
+        let slot = Slot::parse("2026-12-15", "15:30", "30").unwrap();
+        let start = datetime!(2026-12-15 14:30 UTC);
+        let policy = BookingPolicy::default();
+        assert!(policy.validate(&slot, start - Duration::SECOND).is_ok());
+        assert!(policy.validate(&slot, start).is_err());
+    }
+
+    /// 2027. március 28-án 02:00 után 03:00 jön, 2026. október 25-én 03:00 után újra 02:00.
+    #[test]
+    fn slots_on_the_day_of_the_clock_change() {
+        let check = |date: &str, start: &str, now| {
+            let slot = Slot::parse(date, start, "120").unwrap();
+            BookingPolicy::default().validate(&slot, now)
+        };
+        let spring = datetime!(2027-03-27 12:00 UTC);
+        let period = check("2027-03-28", "10:00", spring).unwrap();
+        assert_eq!(period.start, datetime!(2027-03-28 08:00 UTC));
+        assert_eq!(period.end, datetime!(2027-03-28 10:00 UTC));
+        assert!(check("2027-03-28", "02:00", spring).is_err(), "nem létező");
+
+        let autumn = datetime!(2026-10-24 12:00 UTC);
+        let period = check("2026-10-25", "10:00", autumn).unwrap();
+        assert_eq!(period.start, datetime!(2026-10-25 09:00 UTC));
+        assert_eq!(period.end, datetime!(2026-10-25 11:00 UTC));
     }
 
     #[test]

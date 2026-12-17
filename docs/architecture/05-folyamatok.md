@@ -83,12 +83,12 @@ sequenceDiagram
     W->>B: reserve(policy, user, seat, slot, now)
     B->>P: validate(slot, now) – BR-1..3, nem múltbeli
     B->>R: availability(slot)
-    B->>B: létező hely? nyitva van? – BR-5
+    B->>B: létező hely?
     B->>D: BEGIN, SELECT rooms … FOR SHARE
     B->>D: van-e lezárás a sávban?
-    B->>B: szabad-e a hely?
     B->>D: SELECT users … FOR UPDATE
-    B->>D: aktív foglalások száma – BR-4
+    B->>D: aktív foglalások száma
+    B->>B: rules::check_request – nyitva (BR-5), nincs lezárva,<br/>szabad (BR-7), aktív foglalások száma (BR-4)
     B->>D: INSERT reservations – BR-7, BR-8
     alt valamelyik ellenőrzés vagy kényszer elutasítja
         B->>D: ROLLBACK
@@ -120,8 +120,12 @@ sequenceDiagram
     U->>W: POST /reservations/{id}/cancel
     W->>B: cancel(user, id, now)
     B->>D: BEGIN
-    B->>D: UPDATE reservations SET status = 'cancelled'<br/>WHERE saját, confirmed, kezdése > now
-    alt egy sor módosult
+    B->>D: SELECT status, kezdés … FOR UPDATE (saját foglalás)
+    alt nincs ilyen, vagy másé
+        B-->>W: NotFound
+        W-->>U: 404
+    else rules::can_cancel: érvényes, és a kezdése > now
+        B->>D: UPDATE reservations SET status = 'cancelled'
         B->>N: reservation_cancelled
         N->>D: DELETE email_jobs (még el nem küldött levelek)
         N->>D: INSERT email_jobs (lemondás)
@@ -129,15 +133,9 @@ sequenceDiagram
         B-->>W: Done
         W-->>U: 303 → /reservations/{id}
         Note over D: a hely azonnal újra foglalható
-    else egy sor sem módosult
-        B->>D: létezik-e ilyen saját foglalás?
-        alt már elkezdődött, vagy korábban lemondták
-            B-->>W: TooLate
-            W-->>U: 409, „Ez a foglalás már elkezdődött, vagy korábban lemondtad.”
-        else nincs ilyen, vagy másé
-            B-->>W: NotFound
-            W-->>U: 404
-        end
+    else már elkezdődött, vagy korábban lemondták
+        B-->>W: TooLate
+        W-->>U: 409, „Ez a foglalás már elkezdődött, vagy korábban lemondtad.”
     end
 ```
 
@@ -197,7 +195,7 @@ sequenceDiagram
     J->>W: POST /admin/rooms/{id}/plan (version, plan, seats)
     W->>W: plan::sanitize, a helyek ellenőrzése
     W->>E: save_plan(id, version, svg, seats)
-    E->>E: check_seats: rajzon belül, egyedi címke, nincs átfedés
+    E->>E: layout::check_seats: rajzon belül, egyedi címke, nincs átfedés
     E->>D: BEGIN, SELECT rooms … FOR UPDATE
     E->>D: jelenlegi alaprajz és helyek
     alt version eltér: közben más módosította

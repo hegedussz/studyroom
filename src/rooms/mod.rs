@@ -3,6 +3,7 @@
 //! US-10, US-11; szerkesztés: US-30, US-31.
 
 pub mod edit;
+mod layout;
 pub mod plan;
 
 use sqlx::{PgPool, types::Uuid};
@@ -169,4 +170,43 @@ pub async fn seed_demo(db: &PgPool) -> sqlx::Result<()> {
         tracing::info!("mintatermek betöltve");
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use time::macros::time;
+
+    use super::*;
+
+    fn is_open(hours: Option<(Time, Time)>, start: &str, minutes: &str) -> bool {
+        let room = Room {
+            id: Uuid::nil(),
+            name: "T".into(),
+            building: "K".into(),
+            floor: 0,
+            floor_plan_svg: String::new(),
+            wifi: false,
+            opens: hours.map(|h| h.0),
+            closes: hours.map(|h| h.1),
+        };
+        room.is_open(&Slot::parse("2026-12-16", start, minutes).unwrap())
+    }
+
+    /// BR-5
+    #[test]
+    fn slot_must_be_within_opening_hours() {
+        let hours = Some((time!(08:00), time!(20:00)));
+        for (start, minutes, open) in [
+            ("08:00", "60", true),  // pontosan nyitáskor kezdődik
+            ("19:00", "60", true),  // pontosan záráskor végződik
+            ("08:00", "720", true), // a teljes nyitvatartás
+            ("07:30", "60", false), // egy rácsponttal a nyitás előtt
+            ("19:30", "60", false), // egy rácsponttal a zárás után
+            ("20:00", "30", false), // záráskor kezdődik
+            ("23:30", "60", false), // átnyúlik a következő napra
+        ] {
+            assert_eq!(is_open(hours, start, minutes), open, "{start} {minutes}");
+        }
+        assert!(!is_open(None, "10:00", "60"), "aznap zárva");
+    }
 }

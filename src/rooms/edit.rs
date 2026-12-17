@@ -9,7 +9,13 @@ use serde::Serialize;
 use sqlx::{PgConnection, PgExecutor, PgPool, types::Uuid};
 use time::{OffsetDateTime, Time};
 
-use super::{floor_name, plan};
+use super::{
+    floor_name,
+    layout::{LayoutError, check_seats},
+    plan,
+};
+
+pub use super::layout::SeatData;
 
 /// Nyitvatartás hétfőtől vasárnapig; `None`: aznap zárva.
 pub type Hours = [Option<(Time, Time)>; 7];
@@ -143,17 +149,6 @@ pub async fn save(db: &PgPool, id: Option<Uuid>, room: &RoomData) -> sqlx::Resul
     Ok(Some(id))
 }
 
-/// Egy mentendő hely; `id: None`: új.
-#[derive(Debug, Clone)]
-pub struct SeatData {
-    pub id: Option<Uuid>,
-    pub label: String,
-    pub x: f32,
-    pub y: f32,
-    pub features: Vec<String>,
-    pub active: bool,
-}
-
 #[derive(Debug, Clone, Serialize)]
 pub struct EditSeat {
     pub id: Uuid,
@@ -230,44 +225,12 @@ pub enum PlanError {
         "Az alaprajzot közben más is módosította, ezért a változtatásaid nem lettek mentve. Töltsd be újra az oldalt!"
     )]
     Changed,
-    #[error("A(z) {0} hely nem fér rá az alaprajzra.")]
-    OutOfPlan(String),
-    #[error("Több helynek is {0} a címkéje.")]
-    LabelTaken(String),
-    #[error("A(z) {0} és a(z) {1} hely fedi egymást. Húzd őket távolabb!")]
-    Overlaps(String, String),
+    #[error(transparent)]
+    Layout(#[from] LayoutError),
     #[error("A(z) {0} helyre már volt foglalás, ezért nem törölhető. Állítsd inaktívra!")]
     HasReservations(String),
     #[error(transparent)]
     Database(#[from] sqlx::Error),
-}
-
-/// Egy hely mérete az alaprajzon.
-const SEAT_WIDTH: f32 = 40.0;
-const SEAT_HEIGHT: f32 = 32.0;
-
-fn check_seats(seats: &[SeatData]) -> Result<(), PlanError> {
-    let (dx, dy) = (SEAT_WIDTH / 2.0, SEAT_HEIGHT / 2.0);
-    for (i, seat) in seats.iter().enumerate() {
-        if !(dx..=plan::WIDTH - dx).contains(&seat.x) || !(dy..=plan::HEIGHT - dy).contains(&seat.y)
-        {
-            return Err(PlanError::OutOfPlan(seat.label.clone()));
-        }
-        for other in &seats[..i] {
-            if other.label == seat.label {
-                return Err(PlanError::LabelTaken(seat.label.clone()));
-            }
-            // Az egymást fedő helyek közül az egyikre nem lehetne kattintani.
-            if seat.active
-                && other.active
-                && (other.x - seat.x).abs() < SEAT_WIDTH
-                && (other.y - seat.y).abs() < SEAT_HEIGHT
-            {
-                return Err(PlanError::Overlaps(other.label.clone(), seat.label.clone()));
-            }
-        }
-    }
-    Ok(())
 }
 
 /// A teljes alaprajz mentése: a `seats`-ből hiányzó helyek törlődnek.
