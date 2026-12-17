@@ -197,6 +197,17 @@ a {
   }
 }
 
+/* ---------- Lábléc ---------- */
+
+.footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
 /* ---------- Komponensek: gomb, kártya, üzenet, címke, fül ---------- */
 
 .btn {
