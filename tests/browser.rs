@@ -35,6 +35,14 @@ async fn run(db: PgPool, script: &'static str) {
     .execute(&db)
     .await
     .unwrap();
+    sqlx::query(
+        "INSERT INTO closures (room_id, period, reason)
+         SELECT id, tstzrange(now() + interval '3 days', now() + interval '4 days'), 'Festés'
+         FROM rooms",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
     assert_eq!(location(&admin.get("/").await), "/book");
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

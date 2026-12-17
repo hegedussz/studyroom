@@ -188,9 +188,15 @@ a {
     width: 100%;
   }
 
+  .nav a {
+    padding-inline: 0.5rem;
+    white-space: nowrap;
+  }
+
   .account a {
     overflow: hidden;
-    max-width: 4.5rem;
+    box-sizing: border-box;
+    max-width: min(8rem, 100vw - 17.5rem);
     padding-inline: 0.25rem;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -335,6 +341,13 @@ ul.alert {
   color: inherit;
 }
 
+@media (max-width: 40rem) {
+  .tabs {
+    gap: 0 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+
 .tabs [aria-current] {
   border-color: var(--selected);
   color: inherit;
@@ -372,9 +385,51 @@ td {
   text-align: left;
 }
 
+/* Mobilon soronként egy kártya; az oszlop neve a cella előtt áll. */
 @media (max-width: 40rem) {
-  .scroll > table {
-    min-width: 36rem;
+  .cards,
+  .cards :is(tbody, tfoot, tr, td, tfoot th) {
+    display: block;
+  }
+
+  .cards thead {
+    display: none;
+  }
+
+  .cards tfoot {
+    border-top: 2px solid var(--line);
+  }
+
+  .cards tr {
+    padding: 0.625rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .cards tr:last-child {
+    border-bottom: 0;
+  }
+
+  .cards :is(td, tfoot th) {
+    padding: 0.2rem 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .cards td[data-label] {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 0.5rem;
+    justify-items: start;
+  }
+
+  .cards td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+  }
+
+  .cards .title {
+    font-size: 1.0625rem;
+    font-weight: 600;
   }
 }
 
@@ -383,7 +438,7 @@ thead th {
   font-size: 0.875rem;
 }
 
-tr:last-child > td {
+tbody tr:last-child > td {
   border-bottom: 0;
 }
 
@@ -420,7 +475,7 @@ main > .form {
   font-weight: 500;
 }
 
-:is(.form, .filters) :is(input:not([type="checkbox"]), select, textarea) {
+:is(.form, .filters) :where(input:not([type="checkbox"]), select, textarea) {
   box-sizing: border-box;
   width: 100%;
   min-height: 2.625rem;
@@ -430,6 +485,33 @@ main > .form {
   background: var(--surface);
   color: inherit;
   font: inherit;
+}
+
+/* Saját megjelenés: az iOS beépített dátummezője és legördülője eltérő magasságú,
+   és a dátummező kilóg a kártyából. */
+:is(.form, .filters) :where(input:not([type="checkbox"]), select) {
+  min-width: 0;
+  height: 2.625rem;
+}
+
+:is(.form, .filters) :is(select, [type^="date"], [type="time"]) {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+:is(.form, .filters) ::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+:is(.form, .filters) select {
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--muted) 50%);
+  background-position: right 1.0625rem center, right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 0.3125rem 0.3125rem;
+  text-overflow: ellipsis;
 }
 
 :is(.form, .filters) :is(input:not([type="checkbox"]), select):is(:disabled, :read-only):not(select:enabled) {
@@ -486,6 +568,12 @@ legend {
 @media (max-width: 40rem) {
   .filters {
     grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr));
+  }
+
+  .filters .btn,
+  .filters > div:has([type="date"]),
+  .filters > div:has(+ .btn, + [type="hidden"]) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -872,6 +960,52 @@ a.seat:focus {
 .heatmap th[scope="row"] {
   padding-right: 0.5rem;
   text-align: left;
+}
+
+.heatmap .short {
+  display: none;
+  text-decoration: none;
+}
+
+/* Mobilon elforgatva: a napok az oszlopok, az órák a sorok, így kifér. */
+@media (max-width: 40rem) {
+  .heatmap {
+    display: grid;
+    grid-template-columns: 1.75rem repeat(7, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .heatmap caption {
+    display: block;
+    grid-column: 1 / -1;
+    margin-bottom: 0.25rem;
+  }
+
+  .heatmap :is(thead, tbody) {
+    display: contents;
+  }
+
+  .heatmap tr {
+    display: grid;
+    grid-auto-rows: 1.875rem;
+    gap: 2px;
+  }
+
+  .heatmap :is(th, td),
+  .heatmap th[scope="row"] {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .heatmap .long {
+    display: none;
+  }
+
+  .heatmap .short {
+    display: inline;
+  }
 }
 
 .heatmap tbody td:hover {

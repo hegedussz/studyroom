@@ -7,16 +7,16 @@
 <h1>Adminisztráció</h1>
 {% let tab = "rooms" %}{% include "admin/_nav.html" %}
 <p><a class="btn primary" href="/admin/rooms/new">Új terem</a></p>
-<div class="scroll"><table>
+<div class="scroll"><table class="cards">
   <thead><tr><th>Terem</th><th>Hely</th><th>Helyek</th><th>Élő foglalás</th><th>Állapot</th><td></td></tr></thead>
   <tbody>
     {% for r in rooms %}
     <tr>
-      <td><a href="/admin/rooms/{{ r.id }}">{{ r.name }}</a></td>
-      <td>{{ r.building }}, {{ r.floor_name() }}</td>
-      <td>{{ r.seats }}</td>
-      <td>{{ r.upcoming }}</td>
-      <td><span class="badge{% if r.active %} good{% endif %}">{% if r.active %}Aktív{% else %}Inaktív{% endif %}</span></td>
+      <td class="title"><a href="/admin/rooms/{{ r.id }}">{{ r.name }}</a></td>
+      <td data-label="Hely">{{ r.building }}, {{ r.floor_name() }}</td>
+      <td data-label="Helyek">{{ r.seats }}</td>
+      <td data-label="Élő foglalás">{{ r.upcoming }}</td>
+      <td data-label="Állapot"><span class="badge{% if r.active %} good{% endif %}">{% if r.active %}Aktív{% else %}Inaktív{% endif %}</span></td>
       <td><a href="/admin/rooms/{{ r.id }}/plan" aria-label="{{ r.name }}: alaprajz és helyek">Alaprajz és helyek</a></td>
     </tr>
     {% else %}
